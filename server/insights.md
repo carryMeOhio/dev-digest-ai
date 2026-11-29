@@ -86,6 +86,30 @@ No test had injected a `RepoIntel` override before; each facade method must retu
 
 `SkillsRepository.insert` and the `skills` table already supported `evidenceFiles`, but `SkillsService.CreateSkillInput`/`create()` never passed it through — the conventions feature needed it and only had to add the one missing hop. Before adding a new column or threading a new value through a module you don't own, check whether the repository/table already carries it and only the service type is the gap.
 
+### Best-effort run pre-work logs with runLog.info in a try/catch, never runLog.step
+**Date:** 2026-11-29
+**Evidence:** `server/src/modules/reviews/run-executor.ts:116`, `server/src/platform/run-logger.ts:88`
+
+`RunLogger.step` records an `error` event when its callback fails, and shared pre-work logs are fanned out into every agent's Live Log and persisted trace. A failing optional step (intent) would therefore show up as a run error in every agent. Wrap it in try/catch and report with `info("… — continuing without it")`.
+
+### GET /settings returns raw rows: read a new boolean key as `!== false` at every call site
+**Date:** 2026-11-29
+**Evidence:** `server/src/modules/settings/feature-models.ts:72`, `server/src/vendor/shared/contracts/platform.ts:94`
+
+The `.default(true)` on `SettingsKnown` never applies to rows read from the `settings` table, so an absent `intent_layer_enabled` is `undefined`, not `true`. Treat only an explicit `false` as off, on the server (`isIntentLayerEnabled`) and on the client toggle.
+
+### Intent cache: key excludes fetched issue/doc contents, and a `failed` row never counts as a hit
+**Date:** 2026-11-29
+**Evidence:** `server/src/modules/intent/service.ts:126`, `server/src/modules/intent/service.ts:138`
+
+The input hash covers title, body, branch, head SHA, paths, commit subjects, model and prompt version, but not linked issue or doc bodies, so editing those needs a manual Refresh (`force`). Only `status === 'ready'` rows with a matching hash short-circuit; a `failed` row is always re-derived.
+
+### The seed only writes PR #482 (and its pr_intent row) when the PR is absent
+**Date:** 2026-11-29
+**Evidence:** `server/src/db/seed.ts:106`, `server/src/db/seed.ts:128`
+
+Both the new body (`Closes #471`, plan path) and the seeded Intent card live inside `if (!pr)`. Re-running `pnpm db:seed` against an existing dev DB changes nothing, so the card stays empty until the DB is recreated or the PR row is removed.
+
 ## Tool & Library Notes
 
 ### Drizzle text(col, { enum }) emits plain text — no CHECK constraint
@@ -105,6 +129,18 @@ No test had injected a `RepoIntel` override before; each facade method must retu
 **Evidence:** `server/src/db/migrations/0012_cheerful_ma_gnuci.sql:1`
 
 Adding a required column to a table that already has rows makes `pnpm db:generate` produce a bare `ADD COLUMN "x" text NOT NULL`, which Postgres rejects. It looks fine in a fresh testcontainers DB (empty tables), so only a real dev DB catches it. Hand-edit the generated SQL: add the column nullable, backfill (e.g. `UPDATE … FROM` the parent row), then `ALTER COLUMN … SET NOT NULL`. Keep the schema file as `.notNull()`; only the migration SQL changes.
+
+### drizzle-kit only emits a bare NOT NULL when the column has no default
+**Date:** 2026-11-29
+**Evidence:** `server/src/db/migrations/0013_sloppy_zarek.sql:2`
+
+A column declared `.notNull().default(...)` generates `ADD COLUMN … DEFAULT … NOT NULL`, which Postgres backfills on a populated table, so no hand-edit is needed. The nullable → backfill → `SET NOT NULL` dance from the 0012 entry applies only to required columns with no default. Always read the generated SQL either way.
+
+### GitHub issues.get also returns pull requests
+**Date:** 2026-11-29
+**Evidence:** `server/src/adapters/github/octokit.ts:148`, `server/src/adapters/github/octokit.ts:382`
+
+A bare `#N` in a PR body can point at another PR, and the issues endpoint happily returns it. `getIssue` now sets `is_pull_request` from `res.data.pull_request`, and `resolveLinkedIssue` skips those. Check that flag before treating a fetched "issue" as a ticket.
 
 ## Recurring Errors & Fixes
 
@@ -128,4 +164,16 @@ The `skills`/`skill_versions`/`agent_skills` tables shipped in `0000_init.sql`, 
 
 As predicted by the Skills (M2) entry above: the `conventions` table, the `ConventionCandidate` contract (both vendored copies), the `conventions` feature-model entry, `repoIntel.getConventionSamples`, the i18n file, and the sidebar's active-key match were all already in place — only the module itself (routes/service/repository/prompt/helpers) was missing. Built the two-call LLM dialogue (`ConventionFileSelection` → `ConventionExtraction`, the exact schema names `MockLLMProvider.structuredBySchema` already documented) plus a grounding gate and a dedupe-against-accepted step. Product decisions fixed during planning: Reject always deletes the row (pending or accepted); re-scan deletes pending rows, keeps accepted ones, and drops any newly-grounded candidate whose (normalized rule, evidence_path) matches an already-accepted row, so re-scanning can't reintroduce something the user already accepted under a new id.
 
+### 2026-11-29 — Intent Layer: a fourth scaffolded milestone, wired end to end
+**Date:** 2026-11-29
+**Evidence:** `server/src/modules/intent/service.ts`
+
+Already in place: the `pr_intent` table, the `Intent` contract, the `review_intent` feature model and an `INJECTION_GUARD` that mentions derived intent. Missing: risk areas, confidence, sources and cost columns, a GitHub file-content method, and the whole module. Decisions: fetch GitHub issues only (Jira/Linear are listed, never fetched); read same-repo docs at the PR head SHA; confidence comes from a deterministic rubric that the model's self-report can only lower; the default model is `gpt-4.1-mini`.
+
 ## Open Questions
+
+### Should a failed intent refresh overwrite a previous ready intent?
+**Date:** 2026-11-29
+**Evidence:** `server/src/modules/intent/service.ts:165`
+
+Today a failed derivation upserts an empty `failed` row over the last good one. Reviews are unaffected, but the card loses the earlier result. Consider keeping the last ready content and storing only status and error alongside it.

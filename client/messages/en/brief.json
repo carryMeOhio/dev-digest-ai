@@ -5,6 +5,24 @@
     "risks": "Risks",
     "history": "PR history"
   },
+  "intent": {
+    "title": "Intent",
+    "inScope": "In scope",
+    "outOfScope": "Out of scope",
+    "riskAreas": "Risk areas",
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "lowHint": "Derived from indirect signals: title, commits, changed files",
+    "sources": "Sources",
+    "unfetched": "Referenced but not fetched",
+    "empty": "No intent derived yet. Refresh to derive it, or run a review.",
+    "refresh": "Refresh intent",
+    "retry": "Try again",
+    "failed": "Couldn't derive the intent"
+  },
   "noRisks": "No notable risks flagged.",
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",

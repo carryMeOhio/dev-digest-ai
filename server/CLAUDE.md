@@ -51,6 +51,7 @@ Each module is a self-contained Fastify plugin: `routes.ts` → `service.ts` →
 | `settings` | `/settings`, `/providers` | LLM provider config, model selection |
 | `workspace` | `/workspace` | Workspace metadata |
 | `conventions` | `/repos/:id/conventions` | Extract house-rules from a repo; accept/reject/edit; turn accepted rows into a skill |
+| `intent` | `/pulls/:id/intent`, `/pulls/:id/intent/refresh` | Derive, cache (input hash) and serve a PR's intent (scope, risk areas, confidence); `ensureIntent` feeds the review prompt's intent slot; gated by `intent_layer_enabled` |
 
 ## Review execution (`modules/reviews/run-executor.ts`)
 

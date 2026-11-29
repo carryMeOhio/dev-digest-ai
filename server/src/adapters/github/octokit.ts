@@ -13,6 +13,7 @@ import type {
   IssueMeta,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
+import { parsePrLinks } from '../../platform/pr-links.js';
 
 const TIMEOUT = 30_000;
 
@@ -88,7 +89,13 @@ export class OctokitGitHubClient implements GitHubClient {
             pull_number: n,
             per_page: 100,
           });
-          const linkedIssue = await this.resolveLinkedIssue(repo, pr.body ?? '');
+          const linkedIssue = await this.resolveLinkedIssue(
+            repo,
+            pr.title,
+            pr.body ?? '',
+            commits.map((c) => c.commit.message),
+            pr.number,
+          );
           return {
             number: pr.number,
             title: pr.title,
@@ -123,15 +130,27 @@ export class OctokitGitHubClient implements GitHubClient {
     );
   }
 
-  /** linked issue via regex on PR body (#123 / closes #123). */
-  private async resolveLinkedIssue(repo: RepoRef, body: string): Promise<IssueMeta | undefined> {
-    const m = body.match(/(?:closes|fixes|resolves)?\s*#(\d+)/i);
-    if (!m?.[1]) return undefined;
-    try {
-      return await this.getIssue(repo, Number(m[1]));
-    } catch {
-      return undefined;
+  /**
+   * First linked same-repo issue found in the title, body or commit messages
+   * (closing keywords win). Pull requests referenced by number are skipped.
+   */
+  private async resolveLinkedIssue(
+    repo: RepoRef,
+    title: string,
+    body: string,
+    commitMessages: string[],
+    selfNumber: number,
+  ): Promise<IssueMeta | undefined> {
+    const { issues } = parsePrLinks({ title, body, commitMessages, repo, selfNumber });
+    for (const n of issues) {
+      try {
+        const issue = await this.getIssue(repo, n);
+        if (!issue.is_pull_request) return issue;
+      } catch {
+        // try the next candidate
+      }
     }
+    return undefined;
   }
 
   async postReview(
@@ -360,7 +379,38 @@ export class OctokitGitHubClient implements GitHubClient {
       title: res.data.title,
       body: res.data.body,
       state: res.data.state,
+      is_pull_request: Boolean(res.data.pull_request),
     };
+  }
+
+  async getFileContent(
+    repo: RepoRef,
+    path: string,
+    ref: string,
+    opts: { maxBytes?: number } = {},
+  ): Promise<{ path: string; content: string; size: number } | null> {
+    const maxBytes = opts.maxBytes ?? 20 * 1024;
+    let data: unknown;
+    try {
+      const res = await withRetry(() =>
+        withTimeout(
+          this.octokit.rest.repos.getContent({ owner: repo.owner, repo: repo.name, path, ref }),
+          TIMEOUT,
+        ),
+      );
+      data = res.data;
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return null;
+      throw err;
+    }
+    // Directories come back as arrays; symlinks/submodules as other types.
+    if (Array.isArray(data) || !data || typeof data !== 'object') return null;
+    const f = data as { type?: string; path?: string; size?: number; content?: string; encoding?: string };
+    if (f.type !== 'file' || f.path !== path) return null;
+    if (typeof f.size !== 'number' || f.size > maxBytes) return null;
+    if (typeof f.content !== 'string' || f.encoding !== 'base64') return null;
+    const content = Buffer.from(f.content, 'base64').toString('utf8');
+    return { path: f.path, content, size: f.size };
   }
 
   async currentLogin(): Promise<string> {

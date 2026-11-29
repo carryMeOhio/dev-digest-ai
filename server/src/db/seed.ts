@@ -12,6 +12,10 @@ import {
 import { SEED_SKILLS } from './seed-skills.js';
 import { FIXTURE_PRS } from './seed-fixtures.js';
 import { SkillsRepository } from '../modules/skills/repository.js';
+import { computeInputHash } from '../modules/intent/input-hash.js';
+import { PROMPT_VERSION, MAX_BODY_CHARS, MAX_COMMIT_CHARS } from '../modules/intent/constants.js';
+import { stripHtmlComments } from '../modules/intent/service.js';
+import { defaultFeatureModel } from '../modules/settings/feature-models.js';
 
 /** Default provider/model for the built-in reviewer agents. */
 const DEFAULT_PROVIDER = 'openrouter' as const;
@@ -104,38 +108,99 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     .from(t.pullRequests)
     .where(and(eq(t.pullRequests.repoId, repoId), eq(t.pullRequests.number, 482)));
   if (!pr) {
+    const seedTitle = 'Add rate limiting to public API endpoints';
+    const seedBranch = 'feat/rate-limit-public';
+    const seedHeadSha = 'a1b2c3d4e5f6';
+    const seedBody =
+      'Add rate limiting to public API endpoints to prevent abuse from unauthenticated clients.\n\nCloses #471. Plan: docs/plans/rate-limit.md';
+    const seedFiles = [
+      { path: 'src/middleware/ratelimit.ts', additions: 84, deletions: 0 },
+      { path: 'src/api/public/webhooks.ts', additions: 31, deletions: 6 },
+      { path: 'src/config.ts', additions: 4, deletions: 0 },
+      { path: 'src/api/users.ts', additions: 7, deletions: 2 },
+    ];
+    const seedCommitMessage = 'Add token-bucket rate limiter';
+
+    // Hash with the same pure helper + inputs IntentService.ensureIntent uses, so
+    // the first review / Refresh is a cache hit instead of overwriting this card.
+    // NOTE: the hash includes the model; if the workspace later picks a different
+    // review_intent model in Settings, the hash won't match and the card is
+    // re-derived — intended.
+    const seedChoice = defaultFeatureModel('review_intent');
+    const seedInputHash = await computeInputHash({
+      provider: seedChoice.provider,
+      model: seedChoice.model,
+      title: seedTitle,
+      body: stripHtmlComments(seedBody).slice(0, MAX_BODY_CHARS),
+      branch: seedBranch,
+      headSha: seedHeadSha,
+      paths: seedFiles.map((f) => f.path),
+      commitSubjects: [(seedCommitMessage.split('\n')[0] ?? '').slice(0, MAX_COMMIT_CHARS)],
+    });
+
     [pr] = await db
       .insert(t.pullRequests)
       .values({
         workspaceId,
         repoId,
         number: 482,
-        title: 'Add rate limiting to public API endpoints',
+        title: seedTitle,
         author: 'marisa.koch',
-        branch: 'feat/rate-limit-public',
+        branch: seedBranch,
         base: 'main',
-        headSha: 'a1b2c3d4e5f6',
+        headSha: seedHeadSha,
         additions: 247,
         deletions: 38,
         filesCount: 9,
         status: 'needs_review',
-        body: 'Add rate limiting to public API endpoints to prevent abuse from unauthenticated clients.',
+        body: seedBody,
       })
       .returning();
 
+    // derived intent (so the Overview Intent card renders without an LLM key)
+    await db.insert(t.prIntent).values({
+      prId: pr!.id,
+      intent:
+        'Add rate limiting to public API endpoints to prevent abuse from unauthenticated clients.',
+      inScope: [
+        'Add middleware for rate limiting',
+        'Apply to /api/public/* routes',
+        'Return 429 with Retry-After header',
+      ],
+      outOfScope: [
+        'Authentication changes',
+        'Adding new endpoints',
+        'Logging / observability for the limiter',
+      ],
+      riskAreas: [
+        { label: 'Auth surface touched', kind: 'auth' },
+        { label: 'New dependency: ioredis', kind: 'dependency' },
+        { label: 'Adds Redis round-trip per request', kind: 'perf' },
+      ],
+      confidence: 'high',
+      confidenceReasons: [
+        'Linked issue #471 has a body',
+        'Linked plan docs/plans/rate-limit.md was read',
+      ],
+      sources: [
+        { kind: 'description', ref: 'PR description', fetched: true },
+        { kind: 'issue', ref: '#471', fetched: true },
+        { kind: 'doc', ref: 'docs/plans/rate-limit.md', fetched: true },
+      ],
+      model: seedChoice.model,
+      inputHash: seedInputHash,
+      promptVersion: PROMPT_VERSION,
+      status: 'ready',
+    });
+
     // pr_files (subset)
-    await db.insert(t.prFiles).values([
-      { prId: pr!.id, path: 'src/middleware/ratelimit.ts', additions: 84, deletions: 0 },
-      { prId: pr!.id, path: 'src/api/public/webhooks.ts', additions: 31, deletions: 6 },
-      { prId: pr!.id, path: 'src/config.ts', additions: 4, deletions: 0 },
-      { prId: pr!.id, path: 'src/api/users.ts', additions: 7, deletions: 2 },
-    ]);
+    await db.insert(t.prFiles).values(seedFiles.map((f) => ({ prId: pr!.id, ...f })));
 
     // pr_commits
     await db.insert(t.prCommits).values({
       prId: pr!.id,
-      sha: 'a1b2c3d4e5f6',
-      message: 'Add token-bucket rate limiter',
+      sha: seedHeadSha,
+      message: seedCommitMessage,
       author: 'marisa.koch',
     });
 

@@ -133,6 +133,16 @@ export interface GitHubClient {
   ): Promise<PrReviewComment>;
   openPullRequest(repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string }>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
+  /**
+   * Read one file at `ref` via the contents API. Returns null when the path is
+   * missing, not a regular file, redirected (symlink) or larger than `maxBytes`.
+   */
+  getFileContent(
+    repo: RepoRef,
+    path: string,
+    ref: string,
+    opts?: { maxBytes?: number },
+  ): Promise<{ path: string; content: string; size: number } | null>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

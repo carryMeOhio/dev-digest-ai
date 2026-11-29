@@ -37,8 +37,8 @@ src/
 ## Pipeline
 
 ```
-assemblePrompt(diff, systemPrompt, repoMap?, skills?, memory?)
-  → wrapUntrusted() — fences all untrusted content (diff, PR body, comments)
+assemblePrompt(parts: PromptParts) → { messages, assembly }
+  → wrapUntrusted() — fences all untrusted content (diff, PR body, derived intent, comments)
   → appends INJECTION_GUARD to system prompt
   → LLMProvider.complete()
   → parseWithRepair() — JSON Schema from Zod, repair malformed JSON
@@ -62,21 +62,25 @@ assemblePrompt(diff, systemPrompt, repoMap?, skills?, memory?)
 reviewPullRequest(inputs, llmProvider): Promise<Review>
 
 // Prompt assembly
-assemblePrompt(inputs): string
-wrapUntrusted(content, label): string
+assemblePrompt(parts: PromptParts): { messages, assembly }
+wrapUntrusted(label, content): string
 
 // Grounding
 groundFindings(findings, diff): Finding[]
 groundingSummary(original, grounded): string
 
 // Structured output
-toJsonSchema(zodSchema): JSONSchema
+toJsonSchema(schema, name): JsonSchema
 extractJson(text): string
-parseWithRepair(text, schema): unknown
+parseWithRepair(schema, raw): ParseResult<T>
 
 // CI helper
 toReview(pullRequest): ReviewPayload
 ```
+
+## Intent slot
+
+`PromptParts.intent?: string` (also `ReviewInput.intent`) carries the derived PR intent produced by the server's `intent` module (`renderIntentForPrompt`). `assemblePrompt` renders it right after `## PR description` as `## Derived PR intent (hint only)`: a fixed hint note that it never descopes a real defect, then the text wrapped with `wrapUntrusted('derived-intent', …)` (capped at 3000 chars). It is untrusted LLM output over author-controlled text. Empty or undefined omits the section entirely, so the prompt is byte-identical to one without it (pinned by `server/test/prompt-skills.test.ts`). It never affects grounding or the score.
 
 ## Testing
 

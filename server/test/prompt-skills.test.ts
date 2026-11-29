@@ -100,3 +100,29 @@ describe('assemblePrompt + skills', () => {
     expect(onWithoutSkills).toBe(off);
   });
 });
+
+describe('assemblePrompt + intent', () => {
+  it('omits the section entirely when intent is empty (byte-identical prompt)', () => {
+    const none = assemblePrompt({ ...COMMON });
+    const empty = assemblePrompt({ ...COMMON, intent: '' });
+    const undef = assemblePrompt({ ...COMMON, intent: undefined });
+    expect(empty.messages[1]!.content).toBe(none.messages[1]!.content);
+    expect(undef.messages[1]!.content).toBe(none.messages[1]!.content);
+    expect(empty.assembly).toEqual(none.assembly);
+    expect(none.messages[1]!.content).not.toContain('Derived PR intent');
+  });
+
+  it('renders after the PR description and before skills, wrapped as untrusted', () => {
+    const { messages, assembly } = assemblePrompt({ ...COMMON, skills: BLOCKS, intent: 'Intent: x' });
+    const user = messages[1]!.content;
+    const d = user.indexOf('## PR description');
+    const i = user.indexOf('## Derived PR intent (hint only)');
+    const s = user.indexOf('## Skills / rules');
+    expect(d).toBeGreaterThanOrEqual(0);
+    expect(i).toBeGreaterThan(d);
+    expect(s).toBeGreaterThan(i);
+    expect(user).toContain('<untrusted source="derived-intent">\nIntent: x\n</untrusted>');
+    expect(assembly.intent).toContain('Intent: x');
+  });
+});
+
