@@ -9,7 +9,7 @@ import type {
 } from "@devdigest/shared";
 import { parsePatch } from "@/components/diff-viewer";
 import { SEVERITY_ORDER } from "../constants";
-import { ORIGINAL_ORDER } from "./constants";
+import { ORIGINAL_ORDER, ROLE_ORDER } from "./constants";
 import type { AnchoredFindings, DiffOrder, FileGroup } from "./types";
 
 const rank = (sev: string) => SEVERITY_ORDER[sev] ?? 9;
@@ -106,8 +106,9 @@ export function groupFiles(smart: SmartDiff, files: PrFile[]): FileGroup[] {
     const wiring = groups.find((g) => g.role === "wiring");
     if (wiring) wiring.files.push(...unmatched);
     else {
-      // Keep core → wiring → boilerplate order when the group is created here.
-      const at = groups.findIndex((g) => g.role === "boilerplate");
+      // Keep ROLE_ORDER when the group is created here: insert before the first later role.
+      const wiringAt = ROLE_ORDER.indexOf("wiring");
+      const at = groups.findIndex((g) => ROLE_ORDER.indexOf(g.role) > wiringAt);
       groups.splice(at === -1 ? groups.length : at, 0, { role: "wiring", files: unmatched });
     }
   }

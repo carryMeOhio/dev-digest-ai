@@ -54,7 +54,7 @@ describe("SmartDiffGroups", () => {
     renderGroups();
     expect(screen.getByText("2 files")).toBeInTheDocument();
     expect(screen.getByText("1 file")).toBeInTheDocument();
-    expect(screen.getByText("Tests, config, barrels and docs")).toBeInTheDocument();
+    expect(screen.getByText("Barrels, config, env, CI and agent files")).toBeInTheDocument();
   });
 
   it("shows the flagged-files dot only on groups with open findings", () => {

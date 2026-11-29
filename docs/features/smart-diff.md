@@ -3,7 +3,7 @@
 > Type: reference · Packages: server, client · Last verified: 2026-11-29 @ 55641e7 (uncommitted working tree)
 
 ## Summary
-Smart Diff reorders the PR "Files changed" tab for reviewers. The server classifies each changed file as `core`, `wiring` or `boilerplate` and returns the files grouped in that order. The client renders the groups as collapsible sections and shows review findings inline under the diff line they refer to. Users can switch back to GitHub's original file order with a URL param.
+Smart Diff reorders the PR "Files changed" tab for reviewers. The server classifies each changed file as `core`, `tests`, `wiring`, `docs` or `boilerplate` and returns the files grouped in that order. The client renders the groups as collapsible sections and shows review findings inline under the diff line they refer to. Users can switch back to GitHub's original file order with a URL param.
 
 ## How it works
 
@@ -30,24 +30,32 @@ sequenceDiagram
 flowchart TD
     P["changed path"] --> B{"boilerplate?"}
     B -- yes --> RB["boilerplate"]
-    B -- no --> W{"wiring?"}
+    B -- no --> T{"tests?"}
+    T -- yes --> RT["tests"]
+    T -- no --> W{"wiring?"}
     W -- yes --> RW["wiring"]
-    W -- no --> RC["core"]
+    W -- no --> D{"docs?"}
+    D -- yes --> RD["docs"]
+    D -- no --> RC["core"]
 ```
+
+The path is prefixed with `/` before matching, so a root-level `test/` or `docs/` directory counts.
 
 | Role | A path matches when |
 |------|---------------------|
-| `boilerplate` | basename is a lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lockb`, `cargo.lock`, `poetry.lock`, `gemfile.lock`, `composer.lock`, `go.sum`); or it ends in `.min.js`, `.min.css`, `.map`, `.snap`, `.d.ts`, `.pb.go`, `_pb2.py`; or it contains `/__snapshots__/`, `/migrations/`, `/generated/`, `/__generated__/`, `/dist/`; or the basename contains `.generated.` |
-| `wiring` | a "junk" path (`.test.`, `.spec.`, `__tests__/`, `__mocks__/`, `/test/`, `/tests/`, `/__fixtures__/`, `.config.`, `vitest.`, `jest.`, `eslint`, `prettier`); a barrel `/index.(ts\|tsx\|js\|jsx\|mjs\|cjs)`; `/config.*` or `/settings.*`; ends in `.md .mdx .rst .txt .json .yaml .yml .toml .ini`; contains `/docs/` or `/.github/`; `.env*`; Dockerfile or docker-compose files |
+| `boilerplate` | basename is `pnpm-lock.yaml` or `package-lock.json`; ends in `.lock`, `.snap` or `.min.js`; contains `/dist/`, `/build/` or `/__snapshots__/`; or the basename contains `.generated.` |
+| `tests` | contains `.test.` (covers `.it.test.`) or `.spec.`; or contains `/test/`, `/tests/`, `/__tests__/` or `/e2e/` |
+| `wiring` | a barrel `/index.(ts\|tsx\|js\|jsx\|mjs\|cjs)`; basename contains `.config.`; basename is `tsconfig*.json`, `.eslintrc*`, `.env*` or `docker-compose*.yml/.yaml`; or contains `/.github/` or `/.claude/` |
+| `docs` | ends in `.md`; contains `/docs/`; or basename starts with `readme`, `changelog` or `license` |
 | `core` | everything else |
 
-Note that `/migrations/` and `.d.ts` are in both lists. Boilerplate is checked first, so they classify as `boilerplate`.
+Rules are checked in the order above, so `e2e/vitest.config.ts` is `tests`, `.claude/agents/x.md` is `wiring` and `docs/index.ts` is `wiring`.
 
 ### Ordering and split suggestion
 Built by the pure function [`build.ts`](../../server/src/modules/smart-diff/build.ts):
-- Groups come out in the order core, wiring, boilerplate. Empty groups are omitted.
+- Groups come out in the order core, tests, wiring, docs, boilerplate. Empty groups are omitted.
 - Within `core`, files sort by rank percentile (descending, missing = 0), then changed lines (additions + deletions, descending), then path. Other groups sort by path.
-- `split_suggestion.too_big` is true when total changed lines exceed 400 (`SPLIT_SUGGESTION_MAX_LINES`). In that case `proposed_splits` has one entry per group, named "Core logic", "Wiring" or "Boilerplate". Otherwise it is `[]`.
+- `split_suggestion.too_big` is true when total changed lines exceed 400 (`SPLIT_SUGGESTION_MAX_LINES`). In that case `proposed_splits` has one entry per group, named "Core logic", "Tests", "Wiring", "Docs" or "Boilerplate". Otherwise it is `[]`.
 - `pseudocode_summary` is always `null` in the current server code. The client can show it ("What this does:") if it is ever set.
 
 ### Findings inline

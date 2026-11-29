@@ -3,63 +3,72 @@ import { classifyPath, isJunkPath, JUNK_PATH_PATTERNS } from '../src/platform/pa
 import type { SmartDiffRole } from '@devdigest/shared';
 
 const CASES: Array<[string, SmartDiffRole]> = [
-  // boilerplate: lockfiles (case-insensitive, any directory)
+  // boilerplate
   ['package-lock.json', 'boilerplate'],
-  ['pnpm-lock.yaml', 'boilerplate'],
-  ['apps/web/yarn.lock', 'boilerplate'],
-  ['bun.lockb', 'boilerplate'],
+  ['apps/web/pnpm-lock.yaml', 'boilerplate'],
+  ['yarn.lock', 'boilerplate'],
   ['Cargo.lock', 'boilerplate'],
-  ['poetry.lock', 'boilerplate'],
-  ['Gemfile.lock', 'boilerplate'],
-  ['composer.lock', 'boilerplate'],
-  ['go.sum', 'boilerplate'],
-  // boilerplate: suffixes / dirs / generated
-  ['public/app.min.js', 'boilerplate'],
-  ['public/app.min.css', 'boilerplate'],
-  ['public/app.js.map', 'boilerplate'],
-  ['src/__snapshots__/a.test.ts.snap', 'boilerplate'],
-  ['src/types/foo.d.ts', 'boilerplate'],
-  ['api/foo.pb.go', 'boilerplate'],
-  ['api/foo_pb2.py', 'boilerplate'],
-  ['server/src/db/migrations/0001_init.sql', 'boilerplate'],
-  ['src/generated/client.ts', 'boilerplate'],
-  ['src/__generated__/schema.ts', 'boilerplate'],
   ['dist/index.js', 'boilerplate'],
+  ['packages/a/dist/index.js', 'boilerplate'],
+  ['build/out.js', 'boilerplate'],
+  ['src/__snapshots__/a.txt', 'boilerplate'],
+  ['src/a.test.ts.snap', 'boilerplate'],
   ['src/api.generated.ts', 'boilerplate'],
-  // wiring: tests / configs (junk), barrels, config|settings, docs, data, env, docker, github
-  ['src/foo.test.ts', 'wiring'],
-  ['src/foo.spec.tsx', 'wiring'],
-  ['server/test/helpers/pg.ts', 'wiring'],
-  ['vitest.config.ts', 'wiring'],
+  ['public/app.min.js', 'boilerplate'],
+  // tests
+  ['src/foo.test.ts', 'tests'],
+  ['src/foo.test.tsx', 'tests'],
+  ['server/test/smart-diff.it.test.ts', 'tests'],
+  ['src/foo.spec.ts', 'tests'],
+  ['server/test/helpers/pg.ts', 'tests'],
+  ['test/helpers/pg.ts', 'tests'],
+  ['tests/a.ts', 'tests'],
+  ['src/__tests__/a.ts', 'tests'],
+  ['e2e/specs/05-pr-diff.flow.json', 'tests'],
+  ['e2e/README.md', 'tests'],
+  // wiring
   ['src/index.ts', 'wiring'],
-  ['src/components/index.tsx', 'wiring'],
-  ['src/lib/index.mjs', 'wiring'],
-  ['src/config.ts', 'wiring'],
-  ['src/api/settings.py', 'wiring'],
-  ['README.md', 'wiring'],
-  ['guide/page.mdx', 'wiring'],
-  ['notes.rst', 'wiring'],
-  ['notes.txt', 'wiring'],
-  ['docs/plans/rate-limit.ts', 'wiring'],
-  ['package.json', 'wiring'],
-  ['deploy/app.yaml', 'wiring'],
-  ['deploy/app.yml', 'wiring'],
-  ['pyproject.toml', 'wiring'],
-  ['setup.ini', 'wiring'],
+  ['src/lib/index.js', 'wiring'],
+  ['vitest.config.ts', 'wiring'],
+  ['next.config.mjs', 'wiring'],
+  ['tsconfig.json', 'wiring'],
+  ['client/tsconfig.build.json', 'wiring'],
+  ['.eslintrc.js', 'wiring'],
+  ['.eslintrc.json', 'wiring'],
   ['.env', 'wiring'],
   ['apps/web/.env.local', 'wiring'],
-  ['Dockerfile', 'wiring'],
-  ['docker/Dockerfile.prod', 'wiring'],
   ['docker-compose.yml', 'wiring'],
-  ['.github/workflows/ci.ts', 'wiring'],
-  // core
+  ['docker-compose.prod.yaml', 'wiring'],
+  ['.github/workflows/ci.yml', 'wiring'],
+  ['.github/README.md', 'wiring'],
+  ['.claude/settings.json', 'wiring'],
+  ['.claude/agents/planner.md', 'wiring'],
+  // docs
+  ['README.md', 'docs'],
+  ['README', 'docs'],
+  ['packages/a/readme.txt', 'docs'],
+  ['CHANGELOG.md', 'docs'],
+  ['CHANGELOG', 'docs'],
+  ['LICENSE', 'docs'],
+  ['LICENSE.md', 'docs'],
+  ['docs/features/smart-diff.md', 'docs'],
+  ['docs/plans/rate-limit.ts', 'docs'],
+  ['guide/page.md', 'docs'],
+  // core: everything else
   ['src/middleware/ratelimit.ts', 'core'],
   ['src/api/users.ts', 'core'],
-  ['server/src/modules/reviews/service.py', 'core'],
-  // precedence: boilerplate wins over wiring rules
-  ['package-lock.json', 'boilerplate'],
-  ['src/migrations/0002.test.ts', 'boilerplate'],
-  ['src/types/api.d.ts', 'boilerplate'],
+  ['src/config.ts', 'core'],
+  ['package.json', 'core'],
+  ['server/src/db/migrations/0001_init.sql', 'core'],
+  ['src/types/foo.d.ts', 'core'],
+  ['deploy/app.yaml', 'core'],
+  // precedence: boilerplate > tests > wiring > docs
+  ['src/__snapshots__/a.test.ts', 'boilerplate'],
+  ['e2e/dist/out.js', 'boilerplate'],
+  ['e2e/vitest.config.ts', 'tests'],
+  ['docs/a.test.ts', 'tests'],
+  ['docs/index.ts', 'wiring'],
+  ['docs/tsconfig.json', 'wiring'],
 ];
 
 describe('classifyPath', () => {
@@ -70,6 +79,7 @@ describe('classifyPath', () => {
   it('is case-insensitive', () => {
     expect(classifyPath('SRC/INDEX.TS')).toBe('wiring');
     expect(classifyPath('YARN.LOCK')).toBe('boilerplate');
+    expect(classifyPath('Readme.MD')).toBe('docs');
   });
 });
 

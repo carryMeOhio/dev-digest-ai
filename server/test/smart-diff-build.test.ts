@@ -10,9 +10,15 @@ const build = (
 ) => buildSmartDiff({ files, anchors, percentiles: new Map(Object.entries(percentiles)) });
 
 describe('buildSmartDiff', () => {
-  it('orders groups core -> wiring -> boilerplate and omits empty ones', () => {
-    const out = build([f('pnpm-lock.yaml'), f('README.md'), f('src/a.ts')]);
-    expect(out.groups.map((g) => g.role)).toEqual(['core', 'wiring', 'boilerplate']);
+  it('orders groups core -> tests -> wiring -> docs -> boilerplate and omits empty ones', () => {
+    const out = build([
+      f('pnpm-lock.yaml'),
+      f('README.md'),
+      f('tsconfig.json'),
+      f('src/a.test.ts'),
+      f('src/a.ts'),
+    ]);
+    expect(out.groups.map((g) => g.role)).toEqual(['core', 'tests', 'wiring', 'docs', 'boilerplate']);
     const noWiring = build([f('pnpm-lock.yaml'), f('src/a.ts')]);
     expect(noWiring.groups.map((g) => g.role)).toEqual(['core', 'boilerplate']);
     expect(build([]).groups).toEqual([]);
@@ -38,15 +44,15 @@ describe('buildSmartDiff', () => {
     expect(out.groups[0]!.files.map((x) => x.path)).toEqual(['src/a.ts', 'src/b.ts']);
   });
 
-  it('orders wiring and boilerplate by path (ignores rank and size)', () => {
+  it('orders non-core groups by path (ignores rank and size)', () => {
     const out = build(
-      [f('b.md', 99), f('a.md', 1), f('z.lock'.replace('z.lock', 'yarn.lock'), 99), f('go.sum', 1)],
+      [f('b.md', 99), f('a.md', 1), f('yarn.lock', 99), f('poetry.lock', 1)],
       [],
       { 'b.md': 1, 'yarn.lock': 1 },
     );
-    expect(out.groups.find((g) => g.role === 'wiring')!.files.map((x) => x.path)).toEqual(['a.md', 'b.md']);
+    expect(out.groups.find((g) => g.role === 'docs')!.files.map((x) => x.path)).toEqual(['a.md', 'b.md']);
     expect(out.groups.find((g) => g.role === 'boilerplate')!.files.map((x) => x.path)).toEqual([
-      'go.sum',
+      'poetry.lock',
       'yarn.lock',
     ]);
   });
