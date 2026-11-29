@@ -15,6 +15,8 @@ This repo has layered docs — load only what the current task needs.
 | `<package>/insights.md` | Debugging something unexpected, making a non-obvious design decision, or wondering "why does this work this way?" in that package |
 | `<package>/docs/` | Deeper architecture diagrams or decision records for that package (add here as the project grows) |
 | `<package>/specs/` | Behavioural specs or test scenarios for that package (add here as the project grows) |
+| `docs/README.md` | Writing or placing documentation: cross-package docs layout (features, guides, ADRs), placement procedure, feature template |
+| `.claude/agents/` | Delegating to subagents: `researcher` (read-only repo/web research → structured report), `planner` (read-only → Development Plan), `implementer` (executes an approved plan, guarded → Implementation Report), `test-writer` (writes UI/backend tests only, guarded → Test Report), `plan-verifier` (read-only, re-runs checks → traceability matrix), `architecture-reviewer` (read-only → evidence-backed boundary findings), `doc-writer` (docs `*.md` only → Documentation Report). Workflow and hooks: `.claude/agents/README.md` |
 
 The root CLAUDE.md (this file) is always loaded. Package-level files are opt-in — read them when you're actually working in that package.
 

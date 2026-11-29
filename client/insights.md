@@ -56,6 +56,12 @@ The PR list's score + FINDINGS counts are derived server-side from reviews and n
 
 The body wrapper is `{ flex: 1, overflow: "auto" }` with no padding, so form fields sit flush against the modal border. The footer is padded but not a flex container, so two buttons render touching. Every modal must wrap its children in `{ padding: 24 }` and its footer buttons in `{ display: "flex", gap: 10, justifyContent: "flex-end" }` — copy `CreateAgentModal/styles.ts` rather than assuming the kit does it.
 
+### Client test wrapper: copy AgentCard.test.tsx; @/test/helpers doesn't exist
+**Date:** 2026-11-29
+**Evidence:** `client/CLAUDE.md:68`, `client/src/app/agents/_components/AgentCard/AgentCard.test.tsx:1`
+
+`client/CLAUDE.md` shows `import { QueryClientWrapper } from '@/test/helpers'`, but `client/src/test/` only holds `setup.ts` and `smoke.test.tsx`, so that import fails. Build the `QueryClientProvider` + `NextIntlClientProvider` wrapper inline as `AgentCard.test.tsx` does (or add a real helper and fix the CLAUDE.md snippet in the same change).
+
 ## Tool & Library Notes
 
 ### Number.toPrecision(n) switches to scientific notation below ~1e-6
@@ -69,6 +75,12 @@ The body wrapper is `{ flex: 1, overflow: "auto" }` with no padding, so form fie
 **Evidence:** `client/src/test/setup.ts:11`
 
 jsdom 25 implements Blob/File but not `arrayBuffer()`, so any file-upload flow reading an uploaded file silently never calls its handler under test. Polyfilled via FileReader in the shared setup. Also note `getByDisplayValue` normalizes whitespace and so cannot match a multi-line textarea — assert on `element.value`.
+
+### @testing-library/user-event is not installed
+**Date:** 2026-11-29
+**Evidence:** `client/package.json:28`
+
+Only `@testing-library/react` and `jest-dom` are dependencies, so `import userEvent from '@testing-library/user-event'` fails to resolve. Existing tests use `fireEvent`; adding user-event is a dependency change that needs explicit approval (the implementer and test-writer guards block `pnpm add`).
 
 ## Recurring Errors & Fixes
 
