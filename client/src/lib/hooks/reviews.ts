@@ -61,6 +61,7 @@ export function useInvalidatePrRuns(prId: string | null | undefined) {
       if (history) {
         qc.invalidateQueries({ queryKey: pullKeys.runs(prId) });
         qc.invalidateQueries({ queryKey: pullKeys.reviews(prId) });
+        qc.invalidateQueries({ queryKey: pullKeys.smartDiff(prId) });
       }
     },
     [qc, prId],
@@ -172,7 +173,10 @@ export function useFindingAction() {
         reply ? { reply } : undefined,
       ),
     onSuccess: (_d, { prId }) => {
-      if (prId) qc.invalidateQueries({ queryKey: pullKeys.reviews(prId) });
+      if (prId) {
+        qc.invalidateQueries({ queryKey: pullKeys.reviews(prId) });
+        qc.invalidateQueries({ queryKey: pullKeys.smartDiff(prId) });
+      }
       // The PR list's FINDINGS counts exclude dismissed findings — refresh them
       // too, or the list keeps the pre-dismiss counts until an unrelated refetch.
       qc.invalidateQueries({ queryKey: pullKeys.lists });

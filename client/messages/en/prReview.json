@@ -57,14 +57,27 @@
     "blockers": " · {count} blockers"
   },
   "smartDiff": {
-    "coreLabel": "Core",
+    "coreLabel": "Core logic",
     "wiringLabel": "Wiring",
     "boilerplateLabel": "Boilerplate",
+    "coreDescription": "Business logic and the code that does the work",
+    "wiringDescription": "Tests, config, barrels and docs",
+    "boilerplateDescription": "Lockfiles, generated files and snapshots",
     "largeTitle": "This PR is large ({lines} changed lines)",
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
-    "filesCount": "{count} files",
+    "filesCount": "{count, plural, one {# file} other {# files}}",
     "findingLines": "{count} finding-lines",
-    "groupedByRole": "Smart Diff · grouped by role"
+    "groupedByRole": "Smart Diff · grouped by role",
+    "reviewerOrderedDiff": "Reviewer-ordered diff",
+    "summary": "{files, plural, one {# file} other {# files}} · +{additions} −{deletions}",
+    "orderToggleLabel": "Diff order",
+    "smartOrder": "Smart order",
+    "originalOrder": "Original order",
+    "filesWithFindings": "{count, plural, one {# file with open findings} other {# files with open findings}}",
+    "fileHasFindings": "{count, plural, one {# open finding} other {# open findings}}",
+    "summaryPill": "{severity} finding on this line",
+    "whatThisDoes": "What this does:",
+    "fileLevelFindings": "Findings outside the changed lines"
   },
   "list": {
     "breadcrumb": "Pull Requests",

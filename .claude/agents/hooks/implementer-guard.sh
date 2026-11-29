@@ -47,8 +47,9 @@ case "$tool" in
 
     # Network / secrets
     printf '%s' "$cmd" | grep -Eq "${B}(curl|wget|nc|ssh|scp)([[:space:]]|$)" && block "network command"
-    printf '%s' "$cmd" | grep -Eq "\.devdigest/|secrets\.json|(^|[[:space:]/'\"])\.env(\.[A-Za-z0-9_-]+)?([[:space:]'\"]|$)" \
-      && block "secrets or .env access"
+    printf '%s' "$cmd" | grep -Eq "\.devdigest/|secrets\.json" && block "secrets access"
+    printf '%s' "$cmd" | grep -Eq "${B}(cat|less|more|head|tail|bat|source|cp|mv|grep|rg|sed|awk|xargs)[[:space:]]+([^|;&]*[[:space:]])?[^[:space:]|;&]*\.env(\.[A-Za-z0-9_-]+)?([[:space:]]|$)" \
+      && block "secrets or .env access"      && block "secrets or .env access"
     ;;
 
   Edit|Write)

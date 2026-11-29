@@ -39,6 +39,32 @@ const DEFAULT_MODEL = 'deepseek/deepseek-v4-flash';
 export const DEFAULT_WORKSPACE_NAME = 'default';
 export const SYSTEM_USER_EMAIL = 'you@local';
 
+
+/** Placeholder code lines for seeded diff patches. */
+function seedLines(tag: string, n: number): string[] {
+  return Array.from({ length: n }, (_, i) => `  // ${tag} ${i + 1}`);
+}
+
+/** Build a single-hunk unified-diff patch; +/- counts follow adds/dels exactly. */
+function seedPatch(h: {
+  oldStart: number;
+  newStart: number;
+  before: string[];
+  dels: string[];
+  adds: string[];
+  after: string[];
+}): string {
+  const oldCount = h.before.length + h.dels.length + h.after.length;
+  const newCount = h.before.length + h.adds.length + h.after.length;
+  return [
+    `@@ -${h.oldStart},${oldCount} +${h.newStart},${newCount} @@`,
+    ...h.before.map((l) => ` ${l}`),
+    ...h.dels.map((l) => `-${l}`),
+    ...h.adds.map((l) => `+${l}`),
+    ...h.after.map((l) => ` ${l}`),
+  ].join('\n');
+}
+
 export async function seed(db: Db): Promise<{ workspaceId: string; userId: string }> {
   // ---- workspace + user (no-auth defaults) ----
   let [ws] = await db
@@ -114,10 +140,73 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     const seedBody =
       'Add rate limiting to public API endpoints to prevent abuse from unauthenticated clients.\n\nCloses #471. Plan: docs/plans/rate-limit.md';
     const seedFiles = [
-      { path: 'src/middleware/ratelimit.ts', additions: 84, deletions: 0 },
-      { path: 'src/api/public/webhooks.ts', additions: 31, deletions: 6 },
-      { path: 'src/config.ts', additions: 4, deletions: 0 },
-      { path: 'src/api/users.ts', additions: 7, deletions: 2 },
+      {
+        path: 'src/middleware/ratelimit.ts',
+        additions: 84,
+        deletions: 0,
+        patch: seedPatch({
+          oldStart: 0,
+          newStart: 1,
+          before: [],
+          dels: [],
+          adds: seedLines('rateLimit', 84),
+          after: [],
+        }),
+      },
+      {
+        path: 'src/api/public/webhooks.ts',
+        additions: 31,
+        deletions: 6,
+        patch: seedPatch({
+          oldStart: 10,
+          newStart: 10,
+          before: seedLines('before', 3),
+          dels: seedLines('legacy', 6),
+          adds: seedLines('limited', 31),
+          after: seedLines('after', 3),
+        }),
+      },
+      {
+        path: 'src/config.ts',
+        additions: 4,
+        deletions: 0,
+        // new line 12 is the first add (the seeded CRITICAL finding anchors here)
+        patch: seedPatch({
+          oldStart: 9,
+          newStart: 9,
+          before: ['  port: 3000,', '  env: "production",', '  // billing'],
+          dels: [],
+          adds: [
+            "  stripeKey: 'sk_live_xxx',",
+            '  rateLimitWindowMs: 60000,',
+            '  rateLimitMax: 100,',
+            '  redisUrl: process.env.REDIS_URL,',
+          ],
+          after: ['};', ''],
+        }),
+      },
+      {
+        path: 'src/api/users.ts',
+        additions: 7,
+        deletions: 2,
+        // new lines 45-51 are adds, 52-53 context: covers the N+1 finding range 45-52
+        patch: seedPatch({
+          oldStart: 43,
+          newStart: 43,
+          before: ['  const ids = await listUserIds();', '  const out = [];'],
+          dels: ['  for (const id of ids) {', '    out.push(await getUser(id));'],
+          adds: [
+            '  const limited = await limiter.check(req);',
+            '  if (!limited.ok) return reply.code(429).send();',
+            '  for (const id of ids) {',
+            '    const user = await getUser(id);',
+            '    const orders = await listOrders(user.id);',
+            '    out.push({ ...user, orders });',
+            '  }',
+          ],
+          after: ['  return out;', '}'],
+        }),
+      },
     ];
     const seedCommitMessage = 'Add token-bucket rate limiter';
 

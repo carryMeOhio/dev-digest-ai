@@ -1,23 +1,61 @@
 "use client";
 
 import React from "react";
-import { SectionLabel, Button } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi } from "@/components/diff-viewer";
+import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { SectionLabel, Button, SEV } from "@devdigest/ui";
+import { DiffViewer, type DiffAnnotations, type DiffCommentApi } from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment } from "@/lib/hooks/reviews";
+import { useSetSearchParam } from "@/lib/search-params";
 import { notify } from "@/lib/toast";
-import type { PrFile } from "@devdigest/shared";
+import type { FindingRecord, PrFile } from "@devdigest/shared";
+import { ORDER_PARAM, ORIGINAL_ORDER } from "./constants";
+import { fileHasOpenFindings, isOpenFinding, lineSeverity, parseOrder } from "./helpers";
+import type { DiffOrder } from "./types";
+import { useDiffTabData } from "./useDiffTabData";
+import { FileFindings } from "./_components/FileFindings";
+import { FindingsDot } from "./_components/FindingsDot";
+import { InlineFindings } from "./_components/InlineFindings";
+import { OrderToggle } from "./_components/OrderToggle";
+import { SeverityPill } from "./_components/SeverityPill";
+import { SmartDiffGroups } from "./_components/SmartDiffGroups";
+import { s } from "./styles";
 
 interface DiffTabProps {
   prId: string | null;
   filesCount: number;
   files: PrFile[];
+  additions: number;
+  deletions: number;
+  /** Every finding across the PR's runs (dismissed ones still render inline). */
+  findings: FindingRecord[];
+  repoFullName?: string | null;
+  headSha?: string | null;
   /** Inline commenting is offered only on open PRs (GitHub rejects otherwise). */
   canComment?: boolean;
 }
 
-export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
+export function DiffTab({
+  prId,
+  filesCount,
+  files,
+  additions,
+  deletions,
+  findings,
+  repoFullName,
+  headSha,
+  canComment,
+}: DiffTabProps) {
+  const t = useTranslations("prReview");
+  const search = useSearchParams();
+  const setParam = useSetSearchParam();
+  const order = parseOrder(search.get(ORDER_PARAM));
+  const setOrder = (next: DiffOrder) =>
+    setParam(ORDER_PARAM, next === "original" ? ORIGINAL_ORDER : null);
+
   const { data: comments } = usePrComments(prId);
   const create = useCreatePrComment(prId);
+  const data = useDiffTabData(prId, files, findings);
   // Comments start hidden so the diff is clean by default — toggle to reveal.
   const [showComments, setShowComments] = React.useState(false);
 
@@ -40,26 +78,84 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
     },
   };
 
+  const { byFile, anchors, smartByPath } = data;
+  const annotations = React.useMemo<DiffAnnotations>(
+    () => ({
+      fileHeaderAdornment: (path) => {
+        const fs = byFile.get(path);
+        if (!fileHasOpenFindings(fs)) return null;
+        const open = fs!.filter(isOpenFinding).length;
+        return <FindingsDot count={open} label={t("smartDiff.fileHasFindings", { count: open })} />;
+      },
+      fileTop: (path) => (
+        <FileFindings
+          summary={smartByPath.get(path)?.pseudocode_summary}
+          unanchored={anchors.get(path)?.unanchored ?? []}
+          prId={prId}
+          repoFullName={repoFullName}
+          headSha={headSha}
+        />
+      ),
+      lineDecoration: (path, ln) => {
+        if (ln.kind === "del" || ln.newNo == null) return null;
+        const sev = lineSeverity(anchors.get(path)?.byLine.get(ln.newNo) ?? []);
+        return sev ? { accent: SEV[sev].c, trailing: <SeverityPill severity={sev} /> } : null;
+      },
+      lineAnnotations: (path, ln) => {
+        if (ln.kind === "del" || ln.newNo == null) return null;
+        const here = anchors.get(path)?.byLine.get(ln.newNo);
+        return here && here.length > 0 ? (
+          <InlineFindings
+            findings={here}
+            prId={prId}
+            repoFullName={repoFullName}
+            headSha={headSha}
+          />
+        ) : null;
+      },
+    }),
+    [byFile, anchors, smartByPath, prId, repoFullName, headSha, t],
+  );
+
+  const showSmart = order === "smart" && data.smartReady;
+
   return (
     <section>
       <SectionLabel
         icon="Code"
         right={
-          commentCount > 0 ? (
-            <Button
-              kind="ghost"
-              size="sm"
-              icon={showComments ? "EyeOff" : "Eye"}
-              onClick={() => setShowComments((v) => !v)}
-            >
-              {showComments ? "Hide comments" : "Show comments"} ({commentCount})
-            </Button>
-          ) : undefined
+          <div style={s.actions}>
+            <OrderToggle
+              order={order}
+              onChange={setOrder}
+              disabled={data.smartPending || data.smartError}
+            />
+            {commentCount > 0 && (
+              <Button
+                kind="ghost"
+                size="sm"
+                icon={showComments ? "EyeOff" : "Eye"}
+                onClick={() => setShowComments((v) => !v)}
+              >
+                {showComments ? "Hide comments" : "Show comments"} ({commentCount})
+              </Button>
+            )}
+          </div>
         }
       >
-        Files changed · {filesCount} files
+        {t("smartDiff.reviewerOrderedDiff")} ·{" "}
+        {t("smartDiff.summary", { files: filesCount, additions, deletions })}
       </SectionLabel>
-      <DiffViewer files={files} commenting={commenting} />
+      {showSmart ? (
+        <SmartDiffGroups
+          groups={data.groups}
+          byFile={byFile}
+          annotations={annotations}
+          commenting={commenting}
+        />
+      ) : (
+        <DiffViewer files={files} commenting={commenting} annotations={annotations} />
+      )}
     </section>
   );
 }

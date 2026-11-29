@@ -21,6 +21,7 @@ Where DevDigest documentation lives and how to decide where a new page goes. The
 
 | Path | What it is |
 |------|------------|
+| [`features/smart-diff.md`](features/smart-diff.md) | Smart Diff: role-grouped Files changed tab with inline findings (server + client) |
 | [`agent-prompts/`](agent-prompts/README.md) | The reviewer-agent prompts that are stored in the DB, plus guidance on writing them. The `*-reviewer.md` files mirror `agents.system_prompt`. To change one, edit the file **and** `PUT /agents/:id`. Treat them as data, not prose. |
 | [`agent-prompts/choosing-a-model.md`](agent-prompts/choosing-a-model.md) | Guide to choosing a model per agent |
 | [`skills/api-contract-pack/`](skills/api-contract-pack/README.md) | A sample skill pack (fixture) used in experiments |

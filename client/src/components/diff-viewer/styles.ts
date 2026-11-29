@@ -64,7 +64,19 @@ export const s = {
     color: "var(--text-primary)",
     paddingRight: 12,
   } satisfies CSSProperties,
+  lineTrailing: {
+    marginLeft: "auto",
+    display: "flex",
+    alignItems: "center",
+    padding: "0 12px 0 0",
+    flexShrink: 0,
+  } satisfies CSSProperties,
 } as const;
+
+/** Inset left accent bar for an annotated row (no layout shift). */
+export function accentFor(color: string | undefined): CSSProperties {
+  return color ? { boxShadow: `inset 3px 0 0 ${color}` } : {};
+}
 
 /** Chevron rotates 90deg when the file card is open. */
 export function chevronFor(open: boolean): CSSProperties {

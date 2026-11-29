@@ -140,6 +140,11 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
             prId={prId}
             filesCount={pr.files_count}
             files={pr.files}
+            additions={pr.additions}
+            deletions={pr.deletions}
+            findings={data.findings}
+            repoFullName={repoFullName}
+            headSha={pr.head_sha}
             canComment={pr.status === "open"}
           />
         )}
