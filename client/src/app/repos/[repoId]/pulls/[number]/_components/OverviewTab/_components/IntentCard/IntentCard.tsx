@@ -95,7 +95,7 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
           {t(`confidence.${rec.confidence}`)}
         </Badge>
       )}
-      <IconBtn icon="RefreshCw" label={t("refresh")} onClick={onRefresh} />
+      <IconBtn icon="RefreshCw" label={t("refresh")} onClick={onRefresh} disabled={refresh.isPending} />
     </div>
   );
 
@@ -105,7 +105,7 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
         {t("title")}
       </SectionLabel>
       <div style={s.card}>
-        {isLoading ? (
+        {isLoading || refresh.isPending ? (
           <>
             <Skeleton height={20} width="80%" />
             <Skeleton height={60} />
