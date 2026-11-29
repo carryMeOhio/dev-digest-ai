@@ -19,11 +19,13 @@ export function SmartDiffGroups({
   byFile,
   annotations,
   commenting,
+  showFindings = true,
 }: {
   groups: FileGroup[];
   byFile: Map<string, FindingRecord[]>;
   annotations: DiffAnnotations;
   commenting: DiffCommentApi;
+  showFindings?: boolean;
 }) {
   const t = useTranslations("prReview");
   const [open, setOpen] = React.useState<Partial<Record<SmartDiffRole, boolean>>>({});
@@ -47,7 +49,7 @@ export function SmartDiffGroups({
               <span style={s.label}>{t(`smartDiff.${meta.labelKey}`)}</span>
               <span style={s.description}>{t(`smartDiff.${meta.descriptionKey}`)}</span>
               <span style={s.right}>
-                {flagged > 0 && (
+                {showFindings && flagged > 0 && (
                   <FindingsDot
                     count={flagged}
                     label={t("smartDiff.filesWithFindings", { count: flagged })}

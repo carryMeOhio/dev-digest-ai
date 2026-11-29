@@ -77,6 +77,8 @@
     "orderToggleLabel": "Diff order",
     "smartOrder": "Smart order",
     "originalOrder": "Original order",
+    "hideFindings": "Hide findings",
+    "showFindings": "Show findings",
     "filesWithFindings": "{count, plural, one {# file with open findings} other {# files with open findings}}",
     "fileHasFindings": "{count, plural, one {# open finding} other {# open findings}}",
     "summaryPill": "{severity} finding on this line",

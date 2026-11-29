@@ -59,7 +59,11 @@ export function DiffTab({
   // Comments start hidden so the diff is clean by default — toggle to reveal.
   const [showComments, setShowComments] = React.useState(false);
 
+  // Findings are shown by default — toggle to declutter the diff.
+  const [showFindings, setShowFindings] = React.useState(true);
+
   const commentCount = comments?.length ?? 0;
+  const openFindingCount = React.useMemo(() => findings.filter(isOpenFinding).length, [findings]);
 
   const commenting: DiffCommentApi = {
     comments: comments ?? [],
@@ -82,6 +86,7 @@ export function DiffTab({
   const annotations = React.useMemo<DiffAnnotations>(
     () => ({
       fileHeaderAdornment: (path) => {
+        if (!showFindings) return null;
         const fs = byFile.get(path);
         if (!fileHasOpenFindings(fs)) return null;
         const open = fs!.filter(isOpenFinding).length;
@@ -90,18 +95,20 @@ export function DiffTab({
       fileTop: (path) => (
         <FileFindings
           summary={smartByPath.get(path)?.pseudocode_summary}
-          unanchored={anchors.get(path)?.unanchored ?? []}
+          unanchored={showFindings ? (anchors.get(path)?.unanchored ?? []) : []}
           prId={prId}
           repoFullName={repoFullName}
           headSha={headSha}
         />
       ),
       lineDecoration: (path, ln) => {
+        if (!showFindings) return null;
         if (ln.kind === "del" || ln.newNo == null) return null;
         const sev = lineSeverity(anchors.get(path)?.byLine.get(ln.newNo) ?? []);
         return sev ? { accent: SEV[sev].c, trailing: <SeverityPill severity={sev} /> } : null;
       },
       lineAnnotations: (path, ln) => {
+        if (!showFindings) return null;
         if (ln.kind === "del" || ln.newNo == null) return null;
         const here = anchors.get(path)?.byLine.get(ln.newNo);
         return here && here.length > 0 ? (
@@ -114,7 +121,7 @@ export function DiffTab({
         ) : null;
       },
     }),
-    [byFile, anchors, smartByPath, prId, repoFullName, headSha, t],
+    [byFile, anchors, smartByPath, prId, repoFullName, headSha, t, showFindings],
   );
 
   const showSmart = order === "smart" && data.smartReady;
@@ -130,6 +137,18 @@ export function DiffTab({
               onChange={setOrder}
               disabled={data.smartPending || data.smartError}
             />
+            {openFindingCount > 0 && (
+              <Button
+                kind="ghost"
+                size="sm"
+                icon={showFindings ? "EyeOff" : "Eye"}
+                aria-pressed={!showFindings}
+                onClick={() => setShowFindings((v) => !v)}
+              >
+                {showFindings ? t("smartDiff.hideFindings") : t("smartDiff.showFindings")} (
+                {openFindingCount})
+              </Button>
+            )}
             {commentCount > 0 && (
               <Button
                 kind="ghost"
@@ -152,6 +171,7 @@ export function DiffTab({
           byFile={byFile}
           annotations={annotations}
           commenting={commenting}
+          showFindings={showFindings}
         />
       ) : (
         <DiffViewer files={files} commenting={commenting} annotations={annotations} />
