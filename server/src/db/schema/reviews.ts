@@ -52,6 +52,25 @@ export const prIntent = pgTable('pr_intent', {
   intent: text('intent').notNull(),
   inScope: jsonb('in_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   outOfScope: jsonb('out_of_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  riskAreas: jsonb('risk_areas')
+    .$type<{ label: string; kind?: string | null }[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  confidence: text('confidence', { enum: ['high', 'medium', 'low'] }).notNull().default('low'),
+  confidenceReasons: jsonb('confidence_reasons').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  sources: jsonb('sources')
+    .$type<{ kind: string; ref: string; fetched: boolean }[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  model: text('model'),
+  inputHash: text('input_hash'),
+  promptVersion: text('prompt_version'),
+  tokensIn: integer('tokens_in'),
+  tokensOut: integer('tokens_out'),
+  costUsd: doublePrecision('cost_usd'),
+  generatedAt: timestamp('generated_at', { withTimezone: true }).notNull().defaultNow(),
+  status: text('status', { enum: ['ready', 'failed'] }).notNull().default('ready'),
+  error: text('error'),
 });
 
 export const prBrief = pgTable('pr_brief', {

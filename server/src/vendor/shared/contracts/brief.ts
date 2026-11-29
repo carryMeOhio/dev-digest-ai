@@ -13,6 +13,41 @@ export const Intent = z.object({
 });
 export type Intent = z.infer<typeof Intent>;
 
+export const IntentRiskKind = z.enum(['auth', 'dependency', 'perf', 'data', 'security', 'other']);
+export type IntentRiskKind = z.infer<typeof IntentRiskKind>;
+
+export const IntentRiskArea = z.object({
+  label: z.string().max(80),
+  kind: IntentRiskKind.nullish(),
+});
+export type IntentRiskArea = z.infer<typeof IntentRiskArea>;
+
+export const IntentConfidence = z.enum(['high', 'medium', 'low']);
+export type IntentConfidence = z.infer<typeof IntentConfidence>;
+
+export const IntentSourceKind = z.enum([
+  'description',
+  'title',
+  'issue',
+  'doc',
+  'commits',
+  'branch',
+  'files',
+  'jira',
+  'linear',
+]);
+export type IntentSourceKind = z.infer<typeof IntentSourceKind>;
+
+export const IntentSource = z.object({
+  kind: IntentSourceKind,
+  ref: z.string(),
+  fetched: z.boolean(),
+});
+export type IntentSource = z.infer<typeof IntentSource>;
+
+export const IntentStatus = z.enum(['ready', 'failed']);
+export type IntentStatus = z.infer<typeof IntentStatus>;
+
 // ---- Blast radius ----
 export const ChangedSymbol = z.object({
   name: z.string(),

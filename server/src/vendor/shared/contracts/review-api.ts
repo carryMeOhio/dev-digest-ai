@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { Finding, Verdict } from './findings.js';
-import { Intent, SmartDiff } from './brief.js';
+import {
+  Intent,
+  IntentConfidence,
+  IntentRiskArea,
+  IntentSource,
+  IntentStatus,
+  SmartDiff,
+} from './brief.js';
 
 /**
  * A2 — Review-Core API surface contracts. These extend the core
@@ -56,8 +63,23 @@ export const ReviewRunResponse = z.object({
 });
 export type ReviewRunResponse = z.infer<typeof ReviewRunResponse>;
 
-/** Intent persisted for a PR (the Intent plus the pr_id it scopes). */
-export const PrIntentRecord = Intent.extend({ pr_id: z.string() });
+/** Intent persisted for a PR (the Intent plus derivation metadata). */
+export const PrIntentRecord = Intent.extend({
+  pr_id: z.string(),
+  risk_areas: z.array(IntentRiskArea).default([]),
+  confidence: IntentConfidence,
+  confidence_reasons: z.array(z.string()).default([]),
+  sources: z.array(IntentSource).default([]),
+  model: z.string().nullish(),
+  input_hash: z.string().nullish(),
+  prompt_version: z.string().nullish(),
+  tokens_in: z.number().int().nullish(),
+  tokens_out: z.number().int().nullish(),
+  cost_usd: z.number().nullish(),
+  error: z.string().nullish(),
+  generated_at: z.string(),
+  status: IntentStatus,
+});
 export type PrIntentRecord = z.infer<typeof PrIntentRecord>;
 
 /** Smart-diff response for a PR (the SmartDiff). */

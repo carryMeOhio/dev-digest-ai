@@ -316,4 +316,79 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     expect(body.runs.length).toBeGreaterThanOrEqual(2);
     await app.close();
   });
+
+  describe('Intent Layer in the review run', () => {
+    const INTENT = {
+      intent: 'Add rate limiting to public endpoints.',
+      in_scope: ['limiter middleware'],
+      out_of_scope: [],
+      risk_areas: [{ label: 'request throughput', kind: 'perf' }],
+      self_confidence: 'high',
+    };
+
+    function appWithIntent(intentFixture: unknown) {
+      return buildApp({
+        config: config(),
+        db: pg.handle.db,
+        overrides: {
+          embedder: new MockEmbedder(),
+          git: new MockGitClient({ diff: DIFF }),
+          llm: {
+            openai: new MockLLMProvider('openai', {
+              structured: REVIEW_FIXTURE,
+              structuredBySchema: intentFixture === undefined ? undefined : { PrIntentDerivation: intentFixture },
+            }),
+          },
+        },
+      });
+    }
+
+    async function runOnce(app: Awaited<ReturnType<typeof appWithIntent>>) {
+      const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+      const agent = (
+        await app.inject({
+          method: 'POST',
+          url: '/agents',
+          payload: { name: `Intent-${repoSeq}`, provider: 'openai', model: 'gpt-4.1', system_prompt: 'sec' },
+        })
+      ).json();
+      const res = await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } });
+      expect(res.statusCode).toBe(200);
+      const runId = res.json().runs[0].run_id as string;
+      await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+      // A `done` run does not yet have its trace row: poll for it.
+      let row: { trace: unknown } | undefined;
+      for (let i = 0; i < 200 && !row; i++) {
+        [row] = await pg.handle.db.select().from(t.runTraces).where(eq(t.runTraces.runId, runId));
+        if (!row) await new Promise((r) => setTimeout(r, 25));
+      }
+      return { pr, runId, trace: row!.trace as { prompt_assembly: { intent?: string | null; user: string }; log: { msg: string }[] } };
+    }
+
+    it('injects the derived intent after the PR description and persists a pr_intent row', async () => {
+      const app = await appWithIntent(INTENT);
+      const { pr, trace } = await runOnce(app);
+      const user = trace.prompt_assembly.user;
+      expect(user.indexOf('## Derived PR intent (hint only)')).toBeGreaterThan(user.indexOf('## PR description'));
+      expect(trace.prompt_assembly.intent).toContain('Intent: Add rate limiting to public endpoints.');
+      const [row] = await pg.handle.db.select().from(t.prIntent).where(eq(t.prIntent.prId, pr.id));
+      expect(row!.status).toBe('ready');
+      expect(row!.inputHash).toBeTruthy();
+      expect(trace.log.some((l) => l.msg.startsWith('Intent ready'))).toBe(true);
+      await app.close();
+    });
+
+    it('a failing intent call never fails the run and leaves the prompt without the section', async () => {
+      // Fixture that fails PrIntentDerivation → the mock throws.
+      const app = await appWithIntent({ nope: true });
+      const { pr, runId, trace } = await runOnce(app);
+      const [run] = await pg.handle.db.select().from(t.agentRuns).where(eq(t.agentRuns.id, runId));
+      expect(run!.status).toBe('done');
+      expect(trace.prompt_assembly.user).not.toContain('Derived PR intent');
+      expect(trace.log.some((l) => l.msg.startsWith('Intent unavailable'))).toBe(true);
+      const [row] = await pg.handle.db.select().from(t.prIntent).where(eq(t.prIntent.prId, pr.id));
+      expect(row!.status).toBe('failed');
+      await app.close();
+    });
+  });
 });

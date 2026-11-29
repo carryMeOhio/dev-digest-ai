@@ -15,6 +15,8 @@ import {
   Settings,
   Repo,
   PrDetail,
+  PrIntentRecord,
+  SettingsKnown,
 } from '@devdigest/shared';
 
 /**
@@ -206,5 +208,21 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+
+  it('PrIntentRecord parses a legacy record with defaults; SettingsKnown defaults intent_layer_enabled', () => {
+    const rec = PrIntentRecord.parse({
+      pr_id: 'p',
+      intent: 'i',
+      in_scope: [],
+      out_of_scope: [],
+      confidence: 'low',
+      generated_at: '2026-01-01T00:00:00Z',
+      status: 'ready',
+    });
+    expect(rec.risk_areas).toEqual([]);
+    expect(rec.confidence_reasons).toEqual([]);
+    expect(rec.sources).toEqual([]);
+    expect(SettingsKnown.parse({}).intent_layer_enabled).toBe(true);
   });
 });

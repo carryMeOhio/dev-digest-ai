@@ -56,6 +56,8 @@ export function useInvalidatePrRuns(prId: string | null | undefined) {
     ({ history = false }: { history?: boolean } = {}) => {
       if (!prId) return;
       qc.invalidateQueries({ queryKey: pullKeys.activeRuns(prId) });
+      // A run (re)derives the PR intent in its pre-work, so refresh the card.
+      qc.invalidateQueries({ queryKey: pullKeys.intent(prId) });
       if (history) {
         qc.invalidateQueries({ queryKey: pullKeys.runs(prId) });
         qc.invalidateQueries({ queryKey: pullKeys.reviews(prId) });

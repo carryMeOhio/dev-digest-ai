@@ -10,6 +10,22 @@ export const s = {
     fontWeight: 500,
     color: "var(--text-muted)",
   } satisfies CSSProperties,
+  toggleRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    marginBottom: 18,
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  toggleTitle: { display: "block", fontSize: 13, fontWeight: 600 } satisfies CSSProperties,
+  toggleHint: {
+    display: "block",
+    marginTop: 2,
+    fontSize: 12,
+    color: "var(--text-muted)",
+    lineHeight: 1.45,
+  } satisfies CSSProperties,
   note: {
     display: "flex",
     gap: 10,

@@ -126,6 +126,8 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Repo files served by getFileContent, keyed by repo-relative path. */
+  files?: Record<string, string>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -169,7 +171,7 @@ export class MockGitHubClient implements GitHubClient {
       deletions: 38,
       files_count: 9,
       status: 'open',
-      body: 'Add rate limiting. Closes #471.',
+      body: 'Add rate limiting. Closes #471. Plan: docs/plans/rate-limit.md',
       files: [
         {
           path: 'src/config.ts',
@@ -232,7 +234,20 @@ export class MockGitHubClient implements GitHubClient {
   }
 
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {
-    return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open' };
+    return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open', is_pull_request: false };
+  }
+
+  async getFileContent(
+    _repo: RepoRef,
+    path: string,
+    _ref: string,
+    opts: { maxBytes?: number } = {},
+  ): Promise<{ path: string; content: string; size: number } | null> {
+    const content = this.opts.files?.[path];
+    if (content === undefined) return null;
+    const size = Buffer.byteLength(content, 'utf8');
+    if (opts.maxBytes !== undefined && size > opts.maxBytes) return null;
+    return { path, content, size };
   }
 
   async currentLogin(): Promise<string> {

@@ -104,6 +104,31 @@ describe('reviewPullRequest (engine)', () => {
     ).rejects.toThrow('cancelled');
   });
 
+  it('intent: rendered after the PR description, in the trace; absent when empty', async () => {
+    const run = async (extra: { intent?: string }) => {
+      const llm = new MockLLMProvider('openai', { structured: fixture });
+      const diff = await new MockGitClient().diff();
+      return reviewPullRequest({
+        systemPrompt: 's',
+        model: 'm',
+        diff,
+        llm,
+        prDescription: 'Adds a limiter.',
+        ...extra,
+      });
+    };
+    const withIntent = await run({ intent: 'Intent: add limiter\nConfidence: low' });
+    const user = withIntent.assembly.user;
+    expect(user.indexOf('## Derived PR intent (hint only)')).toBeGreaterThan(user.indexOf('## PR description'));
+    expect(user).toContain('<untrusted source="derived-intent">');
+    expect(withIntent.assembly.intent).toContain('Intent: add limiter');
+
+    const none = await run({});
+    const empty = await run({ intent: '' });
+    expect(none.assembly.user).not.toContain('Derived PR intent');
+    expect(empty.assembly.user).toBe(none.assembly.user);
+  });
+
   it('forwards sessionId to every LLM call (OpenRouter session grouping)', async () => {
     const seen: (string | undefined)[] = [];
     const recorder: LLMProvider = {

@@ -20,6 +20,12 @@ With an empty/absent `skills` array the whole `## Skills / rules` section disapp
 
 `skills`, `memory` and `specs` are resolved bodies, never slugs or records. The studio resolves skills from the DB and prefixes `### Skill: <name>` before calling in; the CI runner resolves from the filesystem. Keep record-shaped logic out of this package — it has no DB, no filesystem, and no knowledge of what a skill row looks like.
 
+### A new optional prompt slot must be omitted from the assembly object too, not set to null
+**Date:** 2026-11-29
+**Evidence:** `reviewer-core/src/prompt.ts:123`, `reviewer-core/src/prompt.ts:161`
+
+The intent block is pushed only when non-empty, and `PromptAssembly.intent` is added with a conditional spread, not `intent: null`. Intent-less runs then keep exactly their old assembly shape, which the `toEqual` checks in `prompt-skills.test.ts` rely on.
+
 ## Tool & Library Notes
 
 ## Recurring Errors & Fixes

@@ -55,3 +55,19 @@ export async function resolveFeatureModel(
 ): Promise<FeatureModelChoice> {
   return (await getFeatureModelOverride(container, workspaceId, id)) ?? DEFAULTS[id];
 }
+
+/**
+ * Whether the Intent Layer is on for the workspace. `GET /settings` returns raw
+ * rows, so an absent key means "on" (default true); only an explicit `false`
+ * disables it.
+ */
+export async function isIntentLayerEnabled(
+  container: Container,
+  workspaceId: string,
+): Promise<boolean> {
+  const rows = await container.db
+    .select({ key: t.settings.key, value: t.settings.value })
+    .from(t.settings)
+    .where(eq(t.settings.workspaceId, workspaceId));
+  return (rowsToSettings(rows) as { intent_layer_enabled?: unknown }).intent_layer_enabled !== false;
+}

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { FormField, SearchableSelect, Icon } from "@devdigest/ui";
+import { FormField, SearchableSelect, Icon, Toggle } from "@devdigest/ui";
 import { useSettings, useUpdateSettings } from "@/lib/hooks/settings";
 import { useProviderModels } from "@/lib/hooks/agents";
 import { toModelOptions } from "@/lib/model-label";
@@ -31,6 +31,9 @@ export function SettingsModels() {
     update.mutate({
       feature_models: { ...chosen, [id]: { provider: "openrouter", model } },
     });
+
+  // `GET /settings` returns raw rows, so an absent value means "on".
+  const setIntentLayer = (on: boolean) => update.mutate({ intent_layer_enabled: on });
 
   return (
     <div style={s.wrap}>
@@ -65,6 +68,14 @@ export function SettingsModels() {
           </div>
         );
       })}
+
+      <label style={s.toggleRow}>
+        <span>
+          <span style={s.toggleTitle}>{t("models.intentLayer")}</span>
+          <span style={s.toggleHint}>{t("models.intentLayerHint")}</span>
+        </span>
+        <Toggle on={settings?.intent_layer_enabled !== false} onChange={setIntentLayer} />
+      </label>
 
       <div style={s.note}>
         <Icon.Info size={15} style={s.noteIcon} />

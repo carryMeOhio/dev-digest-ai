@@ -53,7 +53,7 @@ export const FEATURE_MODELS: FeatureModelDef[] = [
     label: 'PR Review · Intent',
     description: 'Derives a PR’s intent and scope before review.',
     defaultProvider: 'openai',
-    defaultModel: 'gpt-4.1',
+    defaultModel: 'gpt-4.1-mini',
   },
   {
     id: 'risk_brief',
@@ -90,6 +90,8 @@ export const SettingsKnown = z.object({
   density: z.enum(['regular', 'compact']).default('regular'),
   sync_to_folder: z.boolean().default(true),
   automatic_reviews: z.boolean().default(false),
+  /** Derive PR intent before review. An absent stored value is treated as true. */
+  intent_layer_enabled: z.boolean().default(true),
   /** Per-feature model overrides (provider+model), keyed by FeatureModelId. */
   feature_models: z.record(FeatureModelId, FeatureModelChoice).default({}),
 });
@@ -214,6 +216,8 @@ export const IssueMeta = z.object({
   title: z.string(),
   body: z.string().nullish(),
   state: z.string(),
+  /** True when the issue number is actually a pull request. */
+  is_pull_request: z.boolean().nullish(),
 });
 export type IssueMeta = z.infer<typeof IssueMeta>;
 

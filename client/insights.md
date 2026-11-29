@@ -62,6 +62,18 @@ The body wrapper is `{ flex: 1, overflow: "auto" }` with no padding, so form fie
 
 `client/CLAUDE.md` shows `import { QueryClientWrapper } from '@/test/helpers'`, but `client/src/test/` only holds `setup.ts` and `smoke.test.tsx`, so that import fails. Build the `QueryClientProvider` + `NextIntlClientProvider` wrapper inline as `AgentCard.test.tsx` does (or add a real helper and fix the CLAUDE.md snippet in the same change).
 
+### Kit Toggle has no accessible name; keep sibling button names distinct
+**Date:** 2026-11-29
+**Evidence:** `client/src/app/settings/[section]/_components/SettingsView/_components/SettingsModels/SettingsModels.tsx:72`, `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/_components/IntentCard/IntentCard.tsx:116`
+
+`Toggle` takes no `aria-label`, so wrap it in a `<label>` with the title text to give it a name. On IntentCard, the failed-state button reads "Try again" rather than "Refresh" so `getByRole("button", { name })` doesn't clash with the header icon button "Refresh intent".
+
+### OverviewTab grid uses auto-fill so a lone card stays half width
+**Date:** 2026-11-29
+**Evidence:** `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/styles.ts:8`
+
+`repeat(auto-fill, minmax(min(100%, 420px), 1fr))` collapses to one column on narrow screens and reserves the right slot for the future Blast Radius card. `auto-fit` would stretch the single Intent card to full width.
+
 ## Tool & Library Notes
 
 ### Number.toPrecision(n) switches to scientific notation below ~1e-6
