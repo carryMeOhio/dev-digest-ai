@@ -3,9 +3,10 @@
 "use client";
 
 import React from "react";
+import type { DiffAnnotations } from "../annotations";
 import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
 import { type Line } from "../helpers";
-import { s, lineRowFor, lineSignFor } from "../styles";
+import { s, accentFor, lineRowFor, lineSignFor } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
 import { InlineComposer } from "../InlineComposer";
 
@@ -14,11 +15,13 @@ export function CodeLine({
   path,
   threads,
   commenting,
+  annotations,
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
+  annotations?: DiffAnnotations;
 }) {
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
@@ -34,6 +37,8 @@ export function CodeLine({
   const sign = ln.kind === "add" ? "+" : ln.kind === "del" ? "−" : "";
   const target = commenting?.canComment ? commentTargetFor(ln) : null;
   const showAdd = hover && !!target && !composing;
+  const decoration = annotations?.lineDecoration?.(path, ln);
+  const annotation = annotations?.lineAnnotations?.(path, ln);
 
   return (
     <div
@@ -41,7 +46,7 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={lineRowFor(ln.kind)}>
+      <div style={{ ...lineRowFor(ln.kind), ...accentFor(decoration?.accent) }}>
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button
@@ -62,7 +67,10 @@ export function CodeLine({
         <span className="mono" style={s.lineText}>
           {ln.text || " "}
         </span>
+        {decoration?.trailing && <span style={s.lineTrailing}>{decoration.trailing}</span>}
       </div>
+
+      {annotation && <div style={cs.thread}>{annotation}</div>}
 
       {commenting &&
         commenting.showComments &&

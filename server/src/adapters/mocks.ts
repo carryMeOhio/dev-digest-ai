@@ -349,6 +349,8 @@ export class MockSecretsProvider implements SecretsProvider {
 export interface MockRepoIntelOptions {
   /** Returned by getConventionSamples / getTopFilesByRank — [] means "not indexed". */
   conventionSamples?: string[];
+  /** Returned by getFileRank (default []). */
+  fileRanks?: FileRankRow[];
   indexState?: Partial<IndexState>;
 }
 
@@ -388,7 +390,7 @@ export class MockRepoIntel implements RepoIntel {
     return { text: '', tokens: 0, cached: false, degraded: true, reason: 'no_data' };
   }
   async getFileRank(): Promise<FileRankRow[]> {
-    return [];
+    return this.opts.fileRanks ?? [];
   }
   async getSymbolsInFiles(): Promise<SymbolRow[]> {
     return [];

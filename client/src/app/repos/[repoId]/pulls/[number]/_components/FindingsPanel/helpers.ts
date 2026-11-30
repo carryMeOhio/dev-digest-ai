@@ -1,6 +1,7 @@
 import type { FindingRecord, Severity } from "@devdigest/shared";
 import type { SeverityCount } from "../types";
-import { LOW_CONFIDENCE_THRESHOLD, SEVERITY_ORDER } from "./constants";
+import { SEVERITY_ORDER } from "../constants";
+import { LOW_CONFIDENCE_THRESHOLD } from "./constants";
 
 const bySeverity = (a: string, b: string) => (SEVERITY_ORDER[a] ?? 9) - (SEVERITY_ORDER[b] ?? 9);
 

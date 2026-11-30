@@ -45,6 +45,7 @@ export function usePrDetailData(repoId: string, number: string) {
     prRuns,
     liveRunIds,
     reviewRunning: liveRunIds.length > 0,
+    findings,
     findingsCount: findings.length,
     lethalTrifecta: selectLethalTrifecta(findings),
     cancel,

@@ -20,7 +20,7 @@ pnpm exec vitest run .it.test                      # integration only, needs Doc
 pnpm typecheck
 pnpm db:generate      # emit migration after schema changes
 pnpm db:migrate       # apply migrations (never runs on boot)
-pnpm db:seed          # idempotent: acme/payments-api, PR #482, 2 agents
+pnpm db:seed          # idempotent: acme/payments-api, PR #482, 2 agents (PR #482 patches are applied only on a fresh DB, not an existing one)
 ```
 
 ## Key files
@@ -52,6 +52,7 @@ Each module is a self-contained Fastify plugin: `routes.ts` → `service.ts` →
 | `workspace` | `/workspace` | Workspace metadata |
 | `conventions` | `/repos/:id/conventions` | Extract house-rules from a repo; accept/reject/edit; turn accepted rows into a skill |
 | `intent` | `/pulls/:id/intent`, `/pulls/:id/intent/refresh` | Derive, cache (input hash) and serve a PR's intent (scope, risk areas, confidence); `ensureIntent` feeds the review prompt's intent slot; gated by `intent_layer_enabled` |
+| `smart-diff` | `/pulls/:id/smart-diff` | Classify a PR's files into core/tests/wiring/docs/boilerplate roles, order them, and flag oversized PRs |
 
 ## Review execution (`modules/reviews/run-executor.ts`)
 
