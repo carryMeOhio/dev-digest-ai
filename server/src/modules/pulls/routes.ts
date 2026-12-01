@@ -1,12 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { z } from 'zod';
 import type { PrMeta, PrDetail, GitHubClient, PrReviewComment } from '@devdigest/shared';
-import { PrCommentInput } from '@devdigest/shared';
+import { PrCommentInput, PullLookup } from '@devdigest/shared';
 import * as t from '../../db/schema.js';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { AppError, NotFoundError } from '../../platform/errors.js';
+import { PullsService } from './service.js';
 import {
   deriveReviewStatus,
   latestReviewPerAgent,
@@ -22,6 +24,7 @@ import {
  *                          synced from GitHub, persisted). `status` is GitHub's
  *                          merge state (open/merged/closed).
  *   GET /pulls/:id       → full PR detail (diff/files, commits, body, linked issue)
+ *   GET /pulls/lookup    → resolve (repo full_name, number) → PR ids (used by the MCP server)
  *
  * Import is idempotent (unique repo_id+number). Review trigger is MANUAL
  * and owned by A2 — this module only imports/reads.
@@ -29,6 +32,21 @@ import {
 export default async function pullsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
   const { container } = app;
+  const pullsService = new PullsService(container);
+
+  // Static path — wins over `/pulls/:id` in the router.
+  const PullLookupQuery = z.object({
+    repo: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+    number: z.coerce.number().int().positive(),
+  });
+  app.get(
+    '/pulls/lookup',
+    { schema: { querystring: PullLookupQuery, response: { 200: PullLookup } } },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      return pullsService.lookup(workspaceId, req.query.repo, req.query.number, req.log);
+    },
+  );
 
   app.get('/repos/:id/pulls', { schema: { params: IdParams } }, async (req): Promise<PrMeta[]> => {
     const { workspaceId } = await getContext(container, req);

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { RunRequest } from '@devdigest/shared';
+import { RunFindings, RunRequest } from '@devdigest/shared';
 import type { RunEvent } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
@@ -11,6 +11,7 @@ import { ReviewService } from './service.js';
  * reviews module.
  *   POST   /pulls/:id/review  {agentId} | {all:true}  → run review(s); returns runs
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
+ *   GET    /runs/:id/findings                          → one run + its review/findings (MCP get_findings)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
@@ -116,6 +117,16 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
     await service.cancelRun(req.params.id);
     return { ok: true };
   });
+
+  // ---- One run + the review/findings it produced ---------------------------
+  app.get(
+    '/runs/:id/findings',
+    { schema: { params: IdParams, response: { 200: RunFindings } } },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      return service.findingsForRun(workspaceId, req.params.id);
+    },
+  );
 
   // ---- Run trace (single document; A5 enriches with multi-agent/stats) ----
   app.get('/runs/:id/trace', { schema: { params: IdParams } }, async (req) => {

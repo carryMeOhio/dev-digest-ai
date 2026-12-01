@@ -8,6 +8,7 @@ import {
   IntentStatus,
   SmartDiff,
 } from './brief.js';
+import { RunSummary } from './trace.js';
 
 /**
  * A2 — Review-Core API surface contracts. These extend the core
@@ -43,6 +44,14 @@ export const ReviewRecord = z.object({
   findings: z.array(FindingRecord),
 });
 export type ReviewRecord = z.infer<typeof ReviewRecord>;
+
+/** Response of `GET /runs/:id/findings` — one run plus the review it produced (null until persisted). */
+export const RunFindings = z.object({
+  run: RunSummary,
+  pr_id: z.string().nullable(),
+  review: ReviewRecord.nullable(),
+});
+export type RunFindings = z.infer<typeof RunFindings>;
 
 /**
  * Response of `POST /pulls/:id/review`. Each requested agent produces a run that

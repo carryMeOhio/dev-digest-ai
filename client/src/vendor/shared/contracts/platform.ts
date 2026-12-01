@@ -195,6 +195,20 @@ export const PrMeta = z.object({
 });
 export type PrMeta = z.infer<typeof PrMeta>;
 
+/** Resolution of a PR addressed by (repo full_name, number) to its DB ids. */
+export const PullLookup = z.object({
+  pr_id: z.string(),
+  repo_id: z.string(),
+  repo: z.string(),
+  number: z.number().int(),
+  title: z.string(),
+  status: PrStatus,
+  head_sha: z.string(),
+  // true when the row was refreshed from GitHub on this call; false = served from the DB.
+  refreshed: z.boolean(),
+});
+export type PullLookup = z.infer<typeof PullLookup>;
+
 export const PrFile = z.object({
   path: z.string(),
   additions: z.number().int(),

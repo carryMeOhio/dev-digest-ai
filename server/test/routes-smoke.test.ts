@@ -65,3 +65,19 @@ describe('routes (no DB)', () => {
     await app.close();
   });
 });
+
+describe('MCP lookup routes validate input (no DB)', () => {
+  it('GET /pulls/lookup with a malformed repo/number → 422', async () => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method: 'GET', url: '/pulls/lookup?repo=bad&number=x' });
+    expect(res.statusCode).toBe(422);
+    await app.close();
+  });
+
+  it('GET /runs/:id/findings with a non-uuid id → 422', async () => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method: 'GET', url: '/runs/not-a-uuid/findings' });
+    expect(res.statusCode).toBe(422);
+    await app.close();
+  });
+});
