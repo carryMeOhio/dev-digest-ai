@@ -17,6 +17,8 @@ import {
   PrDetail,
   PrIntentRecord,
   SettingsKnown,
+  PullLookup,
+  RunFindings,
 } from '@devdigest/shared';
 
 /**
@@ -224,5 +226,95 @@ describe('platform DTOs', () => {
     expect(rec.confidence_reasons).toEqual([]);
     expect(rec.sources).toEqual([]);
     expect(SettingsKnown.parse({}).intent_layer_enabled).toBe(true);
+  });
+});
+
+describe('MCP lookup contracts', () => {
+  const run = {
+    run_id: 'r1',
+    agent_id: 'a1',
+    agent_name: 'Security Reviewer',
+    provider: 'openai',
+    model: 'gpt-4.1',
+    status: 'done',
+    error: null,
+    duration_ms: 1200,
+    tokens_in: 10,
+    tokens_out: 5,
+    cost_usd: 0.01,
+    findings_count: 1,
+    grounding: '1/1',
+    ran_at: '2026-06-01T00:00:00.000Z',
+    score: 42,
+    blockers: 1,
+  };
+
+  it('PullLookup parses a lookup response', () => {
+    const parsed = PullLookup.parse({
+      pr_id: 'p1',
+      repo_id: 'rp1',
+      repo: 'acme/payments-api',
+      number: 482,
+      title: 'Add rate limiting',
+      status: 'needs_review',
+      head_sha: 'a1b2c3d4',
+      refreshed: true,
+    });
+    expect(parsed.number).toBe(482);
+  });
+
+  it('PullLookup rejects an unknown status', () => {
+    expect(() =>
+      PullLookup.parse({
+        pr_id: 'p1', repo_id: 'rp1', repo: 'a/b', number: 1, title: 't',
+        status: 'bogus', head_sha: 'x', refreshed: false,
+      }),
+    ).toThrow();
+  });
+
+  it('RunFindings parses a run whose review is not persisted yet', () => {
+    const parsed = RunFindings.parse({ run: { ...run, status: 'running' }, pr_id: 'p1', review: null });
+    expect(parsed.review).toBeNull();
+  });
+
+  it('RunFindings parses a run with a review and one finding', () => {
+    const parsed = RunFindings.parse({
+      run,
+      pr_id: 'p1',
+      review: {
+        id: 'rv1',
+        pr_id: 'p1',
+        agent_id: 'a1',
+        run_id: 'r1',
+        agent_name: 'Security Reviewer',
+        kind: 'review',
+        verdict: 'request_changes',
+        summary: 'Hardcoded secret.',
+        score: 42,
+        model: 'gpt-4.1',
+        created_at: '2026-06-01T00:00:00.000Z',
+        findings: [
+          {
+            id: 'f1',
+            severity: 'CRITICAL',
+            category: 'security',
+            title: 'Hardcoded Stripe secret key',
+            file: 'src/config.ts',
+            start_line: 11,
+            end_line: 11,
+            rationale: 'A live key is committed.',
+            suggestion: null,
+            confidence: 0.95,
+            kind: 'finding',
+            trifecta_components: null,
+            evidence: null,
+            review_id: 'rv1',
+            accepted_at: null,
+            dismissed_at: null,
+          },
+        ],
+      },
+    });
+    expect(parsed.review?.findings).toHaveLength(1);
   });
 });

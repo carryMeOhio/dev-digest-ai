@@ -45,18 +45,20 @@ d('GET /pulls/:id/smart-diff (Testcontainers pg)', () => {
   const linesOf = (b: Body, path: string) =>
     b.groups.flatMap((g) => g.files).find((x) => x.path === path)?.finding_lines;
 
-  it('seeded #482: core then wiring, with finding_lines for the seeded findings', async () => {
+  it('seeded #482: all files are core, with finding_lines for the seeded findings', async () => {
     const res = await get(prId);
     expect(res.statusCode).toBe(200);
     const body = res.json() as Body;
-    expect(body.groups.map((g) => g.role)).toEqual(['core', 'wiring']);
+    // src/config.ts is application code (core), not wiring — only tooling
+    // config files (tsconfig, eslintrc, .env, docker-compose) classify as wiring.
+    expect(body.groups.map((g) => g.role)).toEqual(['core']);
     // no rank data -> changed lines desc
     expect(body.groups[0]!.files.map((x) => x.path)).toEqual([
       'src/middleware/ratelimit.ts',
       'src/api/public/webhooks.ts',
       'src/api/users.ts',
+      'src/config.ts',
     ]);
-    expect(body.groups[1]!.files.map((x) => x.path)).toEqual(['src/config.ts']);
     expect(linesOf(body, 'src/config.ts')).toEqual([12]);
     expect(linesOf(body, 'src/api/users.ts')).toEqual([52]);
     expect(linesOf(body, 'src/middleware/ratelimit.ts')).toEqual([]);

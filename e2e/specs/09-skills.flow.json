@@ -8,7 +8,7 @@
     { "cmd": ["wait", "--text", "test-branch-coverage"], "label": "seeded skill card is visible" },
     { "cmd": ["find", "text", "test-branch-coverage", "click"], "label": "open the skill" },
     { "cmd": ["wait", "--url", "tab=config"], "label": "the detail route opens on Config" },
-    { "cmd": ["wait", "--text", "the skill’s interface"], "label": "Config shows the interface-labelled description" },
+    { "cmd": ["wait", "--text", "THE SKILL’S INTERFACE"], "label": "Config shows the interface-labelled description" },
     { "cmd": ["find", "role", "button", "click", "--name", "Versions"], "label": "switch to the Versions tab" },
     { "cmd": ["wait", "--text", "Version history"], "label": "version history is listed" },
     { "cmd": ["wait", "--text", "initial version"], "label": "the seeded v1 is shown" }

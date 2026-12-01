@@ -36,19 +36,11 @@ export async function activeRunsForPull(
   }));
 }
 
-/** All runs for a PR (any status), newest first — the PR run history. */
-export async function listRunsForPull(
-  db: Db,
-  workspaceId: string,
-  prId: string,
-): Promise<RunSummary[]> {
-  const rows = await db
-    .select({ run: t.agentRuns, agentName: t.agents.name })
-    .from(t.agentRuns)
-    .leftJoin(t.agents, eq(t.agents.id, t.agentRuns.agentId))
-    .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.prId, prId)))
-    .orderBy(desc(t.agentRuns.ranAt));
-  return rows.map(({ run, agentName }) => ({
+type AgentRunRow = typeof t.agentRuns.$inferSelect;
+
+/** Map an `agent_runs` row (+ joined agent name) to the RunSummary DTO. */
+function toRunSummary(run: AgentRunRow, agentName: string | null): RunSummary {
+  return {
     run_id: run.id,
     agent_id: run.agentId,
     agent_name: agentName ?? null,
@@ -65,7 +57,37 @@ export async function listRunsForPull(
     ran_at: run.ranAt ? run.ranAt.toISOString() : null,
     score: run.score,
     blockers: run.blockers,
-  }));
+  };
+}
+
+/** One run (any status) with its PR id, workspace-scoped. */
+export async function getRun(
+  db: Db,
+  workspaceId: string,
+  runId: string,
+): Promise<{ summary: RunSummary; prId: string | null } | undefined> {
+  const [row] = await db
+    .select({ run: t.agentRuns, agentName: t.agents.name })
+    .from(t.agentRuns)
+    .leftJoin(t.agents, eq(t.agents.id, t.agentRuns.agentId))
+    .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.id, runId)));
+  if (!row) return undefined;
+  return { summary: toRunSummary(row.run, row.agentName), prId: row.run.prId };
+}
+
+/** All runs for a PR (any status), newest first — the PR run history. */
+export async function listRunsForPull(
+  db: Db,
+  workspaceId: string,
+  prId: string,
+): Promise<RunSummary[]> {
+  const rows = await db
+    .select({ run: t.agentRuns, agentName: t.agents.name })
+    .from(t.agentRuns)
+    .leftJoin(t.agents, eq(t.agents.id, t.agentRuns.agentId))
+    .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.prId, prId)))
+    .orderBy(desc(t.agentRuns.ranAt));
+  return rows.map(({ run, agentName }) => toRunSummary(run, agentName));
 }
 
 /**

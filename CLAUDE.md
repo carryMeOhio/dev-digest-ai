@@ -11,6 +11,7 @@ This repo has layered docs — load only what the current task needs.
 | `server/CLAUDE.md` | Working on the Fastify API: routes, services, adapters, DB, tests |
 | `client/CLAUDE.md` | Working on the Next.js UI: pages, components, hooks, client tests |
 | `reviewer-core/CLAUDE.md` | Working on the review engine: prompt, grounding, structured output, LLM |
+| `mcp/CLAUDE.md` | Working on the local MCP server (tools, token budget, stdio rules) |
 | `e2e/CLAUDE.md` | Writing or debugging browser e2e flows |
 | `<package>/insights.md` | Debugging something unexpected, making a non-obvious design decision, or wondering "why does this work this way?" in that package |
 | `<package>/docs/` | Deeper architecture diagrams or decision records for that package (add here as the project grows) |
@@ -30,7 +31,7 @@ The root CLAUDE.md (this file) is always loaded. Package-level files are opt-in 
 
 ## Project overview
 
-DevDigest is a local-first AI pull-request review tool. It is **not a monorepo workspace** — four independent packages share code only through TypeScript path aliases, not published modules.
+DevDigest is a local-first AI pull-request review tool. It is **not a monorepo workspace** — five independent packages share code only through TypeScript path aliases, not published modules.
 
 | Package | Folder | Port |
 |---------|--------|------|
@@ -38,6 +39,7 @@ DevDigest is a local-first AI pull-request review tool. It is **not a monorepo w
 | `@devdigest/web` | `client/` | 3000 |
 | `@devdigest/reviewer-core` | `reviewer-core/` | — |
 | `@devdigest/e2e` | `e2e/` | — |
+| `@devdigest/mcp` | `mcp/` | stdio |
 | `@devdigest/shared` | `server/src/vendor/shared` | — |
 
 `reviewer-core` is consumed by the server as TypeScript source via a tsconfig path alias (`@devdigest/reviewer-core` → `../reviewer-core/src`). It never emits JS.
@@ -84,6 +86,13 @@ pnpm typecheck
 cd reviewer-core
 npm test
 npm run typecheck    # also the "build" — it emits no JS
+
+# MCP server (thin HTTP client of the API; build is required for .mcp.json)
+cd mcp
+npm install && npm run build
+npm test
+npm run typecheck
+npm run inspector    # MCP Inspector against dist/
 
 # E2E (needs full stack + agent-browser CLI)
 npm i -g agent-browser && agent-browser install
