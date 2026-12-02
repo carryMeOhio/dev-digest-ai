@@ -26,6 +26,7 @@ export const pullKeys = {
   comments: (prId: Id) => ["pr-comments", prId] as const,
   intent: (prId: Id) => ["pr-intent", prId] as const,
   smartDiff: (prId: Id) => ["pr-smart-diff", prId] as const,
+  blastRadius: (prId: Id) => ["pr-blast-radius", prId] as const,
 };
 
 export const agentKeys = {

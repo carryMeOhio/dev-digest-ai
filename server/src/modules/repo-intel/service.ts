@@ -388,6 +388,7 @@ export class RepoIntelService implements RepoIntel {
       impactedEndpoints: [...endpoints],
       factsByFile,
       degraded: false,
+      truncated: callers.length > MAX_CALLERS_PER_SYMBOL,
     };
   }
 

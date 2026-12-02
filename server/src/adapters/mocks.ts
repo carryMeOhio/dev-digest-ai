@@ -352,6 +352,8 @@ export interface MockRepoIntelOptions {
   /** Returned by getFileRank (default []). */
   fileRanks?: FileRankRow[];
   indexState?: Partial<IndexState>;
+  /** Returned by getBlastRadius (default: degraded `no_data`). */
+  blast?: BlastResult;
 }
 
 /**
@@ -362,6 +364,9 @@ export interface MockRepoIntelOptions {
  * methods it never calls.
  */
 export class MockRepoIntel implements RepoIntel {
+  /** Arguments of every getBlastRadius call, for assertions. */
+  readonly blastCalls: Array<{ repoId: string; changedFiles: string[] }> = [];
+
   constructor(private opts: MockRepoIntelOptions = {}) {}
 
   async indexRepo(repoId: string): Promise<IndexResult> {
@@ -383,7 +388,9 @@ export class MockRepoIntel implements RepoIntel {
       ...this.opts.indexState,
     };
   }
-  async getBlastRadius(): Promise<BlastResult> {
+  async getBlastRadius(repoId: string, changedFiles: string[]): Promise<BlastResult> {
+    this.blastCalls.push({ repoId, changedFiles });
+    if (this.opts.blast) return this.opts.blast;
     return { changedSymbols: [], callers: [], impactedEndpoints: [], degraded: true, reason: 'no_data' };
   }
   async getRepoMap(): Promise<RepoMapResult> {

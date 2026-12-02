@@ -78,6 +78,28 @@ export const BlastRadius = z.object({
 });
 export type BlastRadius = z.infer<typeof BlastRadius>;
 
+export const BlastRadiusStats = z.object({
+  symbols: z.number().int(),
+  callers: z.number().int(),
+  endpoints: z.number().int(),
+  crons: z.number().int(),
+});
+export type BlastRadiusStats = z.infer<typeof BlastRadiusStats>;
+
+/** `GET /pulls/:id/blast-radius` response: the mapped blast plus counts and index flags. */
+export const BlastRadiusResponse = z.object({
+  blast: BlastRadius,
+  stats: BlastRadiusStats,
+  /** Impacted endpoints the facade could not attribute to any changed symbol. */
+  unattributed_endpoints: z.array(z.string()),
+  degraded: z.boolean(),
+  reason: z.string().nullable(),
+  /** True when the facade capped the caller list. */
+  truncated: z.boolean(),
+  caller_cap: z.number().int(),
+});
+export type BlastRadiusResponse = z.infer<typeof BlastRadiusResponse>;
+
 // ---- Risks ----
 export const RiskSeverity = z.enum(['high', 'medium', 'low']);
 export type RiskSeverity = z.infer<typeof RiskSeverity>;

@@ -23,6 +23,7 @@ Where DevDigest documentation lives and how to decide where a new page goes. The
 |------|------------|
 | [`guides/mcp-server-setup.md`](guides/mcp-server-setup.md) | How-to: build the MCP server and run it on demand (Inspector, Claude Code) |
 | [`features/mcp-server.md`](features/mcp-server.md) | MCP server: five tools for Claude Code over stdio, token-lean by design (mcp + server) |
+| [`features/blast-radius.md`](features/blast-radius.md) | Blast Radius: changed symbols, callers, endpoints and crons for a PR, as an Overview card and an MCP tool (server + client + mcp) |
 | [`features/smart-diff.md`](features/smart-diff.md) | Smart Diff: role-grouped Files changed tab with inline findings (server + client) |
 | [`agent-prompts/`](agent-prompts/README.md) | The reviewer-agent prompts that are stored in the DB, plus guidance on writing them. The `*-reviewer.md` files mirror `agents.system_prompt`. To change one, edit the file **and** `PUT /agents/:id`. Treat them as data, not prose. |
 | [`agent-prompts/choosing-a-model.md`](agent-prompts/choosing-a-model.md) | Guide to choosing a model per agent |
