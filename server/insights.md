@@ -110,6 +110,13 @@ The input hash covers title, body, branch, head SHA, paths, commit subjects, mod
 
 Both the new body (`Closes #471`, plan path) and the seeded Intent card live inside `if (!pr)`. Re-running `pnpm db:seed` against an existing dev DB changes nothing, so the card stays empty until the DB is recreated or the PR row is removed.
 
+### Blast radius: the caller cap is global and the facade doesn't flag a partial index
+**Date:** 2026-12-02
+**Evidence:** `server/src/modules/repo-intel/service.ts:387`, `server/src/modules/repo-intel/service.ts:391`
+
+- `MAX_CALLERS_PER_SYMBOL` (20) is applied as one `callers.slice(...)` over the whole rank-sorted list, not per symbol, so a changed symbol whose callers all rank low can show 0 callers. `BlastResult.truncated` (`callers.length > cap`) was added so consumers can say so; infer nothing from `length === 20`.
+- The persistent path returns `degraded: false` even when the index is `partial`, and `BFS_DEPTH` is not used (blast is one hop). "Partial index" must come from `GET /repos/:id/index-state`; the UI and the MCP tool both read it separately.
+
 ## Tool & Library Notes
 
 ### Drizzle text(col, { enum }) emits plain text — no CHECK constraint
@@ -141,6 +148,12 @@ A column declared `.notNull().default(...)` generates `ADD COLUMN … DEFAULT �
 **Evidence:** `server/src/adapters/github/octokit.ts:148`, `server/src/adapters/github/octokit.ts:382`
 
 A bare `#N` in a PR body can point at another PR, and the issues endpoint happily returns it. `getIssue` now sets `is_pull_request` from `res.data.pull_request`, and `resolveLinkedIssue` skips those. Check that flag before treating a fetched "issue" as a ticket.
+
+### getIndexState ignores REPO_INTEL_ENABLED, so "disabled" is indistinguishable from "unindexed"
+**Date:** 2026-12-02
+**Evidence:** `server/src/modules/repo-intel/service.ts:190`, `server/src/modules/repo-intel/service.ts:225`
+
+With the flag off and no persisted row, `getIndexState` returns `degraded` / `no_data`, and `getBlastRadius` falls through to the ripgrep path with `reason: 'no_data'`. `flag_off` therefore never reaches a client; the Blast Radius card's "disabled" notice (`indexNotice` in `BlastRadiusCard/helpers.ts`) and the MCP "repo intelligence is off" status are unreachable until one of these endpoints reports the flag.
 
 ## Recurring Errors & Fixes
 

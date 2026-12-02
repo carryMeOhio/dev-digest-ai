@@ -24,6 +24,12 @@ Text styled `textTransform: uppercase` (popover/section headers) is matched as r
 
 ## Recurring Errors & Fixes
 
+### `wait --text` timeout on a CSS-uppercased label → match the uppercase form
+**Date:** 2026-12-02
+**Evidence:** `e2e/specs/09-skills.flow.json:11`, `client/src/app/skills/[id]/_components/SkillDetailView/_components/ConfigTab/styles.ts:30`
+
+Second occurrence (first: FindingsCell header, see Tool & Library Notes). Flow 09 timed out waiting for "the skill’s interface" because the tag renders as "THE SKILL’S INTERFACE"; matching is case-sensitive on rendered text (confirmed on a bare `text-transform: uppercase` span). Before writing a `--text` step, grep the element's styles for `textTransform`.
+
 ## Session Notes
 
 ## Open Questions

@@ -105,3 +105,38 @@ export const ConventionCandidate = z.looseObject({
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
 export const ConventionList = z.array(ConventionCandidate);
+
+/** Mirrors BlastRadiusResponse (contracts/brief.ts) - response of GET /pulls/:id/blast-radius. */
+export const BlastRadiusResponse = z.looseObject({
+  blast: z.looseObject({
+    changed_symbols: z.array(z.looseObject({ name: z.string(), file: z.string(), kind: z.string() })),
+    downstream: z.array(
+      z.looseObject({
+        symbol: z.string(),
+        callers: z.array(z.looseObject({ name: z.string(), file: z.string(), line: z.number() })),
+        endpoints_affected: z.array(z.string()),
+        crons_affected: z.array(z.string()),
+      }),
+    ),
+  }),
+  stats: z.looseObject({
+    symbols: z.number(),
+    callers: z.number(),
+    endpoints: z.number(),
+    crons: z.number(),
+  }),
+  unattributed_endpoints: z.array(z.string()).default([]),
+  degraded: z.boolean(),
+  reason: z.string().nullish(),
+  truncated: z.boolean().default(false),
+  caller_cap: z.number().nullish(),
+});
+export type BlastRadiusResponse = z.infer<typeof BlastRadiusResponse>;
+
+/** Mirrors IndexState (server repo-intel/types.ts) - response of GET /repos/:id/index-state. */
+export const IndexState = z.looseObject({
+  status: z.string(),
+  degraded: z.boolean().nullish(),
+  degradedReason: z.string().nullish(),
+});
+export type IndexState = z.infer<typeof IndexState>;

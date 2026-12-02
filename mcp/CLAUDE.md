@@ -8,7 +8,7 @@ This file provides guidance to Claude Code when working inside `mcp/`.
 
 ## Package role
 
-A local **stdio MCP server** for Claude Code (and other MCP clients). It is a **thin HTTP client of the running DevDigest API** (`DEVDIGEST_API_URL`, default `http://localhost:3001`). No DB, no secrets, no LLM calls of its own. It exposes five tools: `list_agents`, `run_agent_on_pull_request`, `get_findings`, `get_conventions`, and `get_blast_radius` (placeholder).
+A local **stdio MCP server** for Claude Code (and other MCP clients). It is a **thin HTTP client of the running DevDigest API** (`DEVDIGEST_API_URL`, default `http://localhost:3001`). No DB, no secrets, no LLM calls of its own. It exposes five tools: `list_agents`, `run_agent_on_pull_request`, `get_findings`, `get_conventions`, and `get_blast_radius`.
 
 Top design goal: **a minimal session-start token footprint.**
 

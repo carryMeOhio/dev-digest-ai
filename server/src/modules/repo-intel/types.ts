@@ -50,8 +50,9 @@ export interface IndexState extends IndexResult {
 }
 
 // ---------------------------------------------------------------------------
-// Blast radius (facade method `getBlastRadius`). Adopted by blast/service.ts in
-// T2; in T1 the facade returns a degraded best-effort over container.codeIndex.
+// Blast radius (facade method `getBlastRadius`). Consumed by the PR-scoped
+// `modules/blast-radius` (route, UI card, MCP tool). On the persistent path it
+// is index-backed; otherwise it degrades to a ripgrep best-effort.
 // ---------------------------------------------------------------------------
 
 export interface BlastChangedSymbol {
@@ -84,6 +85,8 @@ export interface BlastResult {
   factsByFile?: Record<string, { endpoints: string[]; crons: string[] }>;
   degraded?: boolean;
   reason?: DegradedReason;
+  /** True when `callers` was capped at MAX_CALLERS_PER_SYMBOL (persistent path). */
+  truncated?: boolean;
 }
 
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import {
   Finding,
   Intent,
   BlastRadius,
+  BlastRadiusResponse,
   Risks,
   PrHistory,
   SmartDiff,
@@ -316,5 +317,42 @@ describe('MCP lookup contracts', () => {
       },
     });
     expect(parsed.review?.findings).toHaveLength(1);
+  });
+});
+
+describe('BlastRadiusResponse contract', () => {
+  const valid = {
+    blast: {
+      changed_symbols: [{ name: 'rateLimit', file: 'a.ts', kind: 'function' }],
+      downstream: [
+        {
+          symbol: 'rateLimit',
+          callers: [{ name: 'router', file: 'b.ts', line: 3 }],
+          endpoints_affected: ['GET /x'],
+          crons_affected: [],
+        },
+      ],
+      summary: 's',
+    },
+    stats: { symbols: 1, callers: 1, endpoints: 1, crons: 0 },
+    unattributed_endpoints: [],
+    degraded: false,
+    reason: null,
+    truncated: false,
+    caller_cap: 20,
+  };
+
+  it('parses a valid response', () => {
+    expect(() => BlastRadiusResponse.parse(valid)).not.toThrow();
+  });
+
+  it('accepts a degraded reason string', () => {
+    expect(BlastRadiusResponse.parse({ ...valid, degraded: true, reason: 'no_data' }).reason).toBe('no_data');
+  });
+
+  it('rejects a missing stats block and non-integer counts', () => {
+    const { stats: _s, ...noStats } = valid;
+    expect(() => BlastRadiusResponse.parse(noStats)).toThrow();
+    expect(() => BlastRadiusResponse.parse({ ...valid, stats: { ...valid.stats, callers: 1.5 } })).toThrow();
   });
 });

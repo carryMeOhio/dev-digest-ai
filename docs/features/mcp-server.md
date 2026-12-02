@@ -47,7 +47,7 @@ Tools (all text results, capped at 8000 chars):
 | `run_agent_on_pull_request` | `repo` ("owner/name"), `pr_number`, `agent` (id, name or `"all"`) | Not read-only, not idempotent; spends LLM tokens. Returns run_ids immediately |
 | `get_findings` | `run_id`, `response_format` (`concise`\|`detailed`), `limit` (default 20, max 100) | Running/failed/cancelled/finalizing come back as plain status text; unknown run is an error |
 | `get_conventions` | `repo`, `include_pending`, `limit` | Accepted rules only unless `include_pending` |
-| `get_blast_radius` | `repo`, `pr_number` | Placeholder: always returns an "not implemented" error |
+| `get_blast_radius` | `repo`, `pr_number` | Read-only. Changed symbols, direct callers, endpoints and crons, plus an index/truncation status line. See [Blast Radius](blast-radius.md) |
 
 New API routes (both declare Zod `response` schemas from `@devdigest/shared`):
 
@@ -75,7 +75,7 @@ Enforced by `mcp/test/budget.test.ts`:
 Claude Code defers MCP tool definitions by default and loads only tool names plus the instructions at session start; other clients load every definition. Token counts from `/context` in Claude Code have not been measured yet.
 
 ## Limitations
-- `get_blast_radius` is a placeholder. `repo-intel` already computes blast radius (`server/src/modules/repo-intel/service.ts`) but exposes no HTTP route yet.
+- `get_blast_radius` is implemented on top of `GET /pulls/:id/blast-radius`. See [Blast Radius](blast-radius.md) for its output, status line and limits.
 - Finding titles, rationales and convention text derive from PR/repo content and are returned to the calling agent verbatim (truncated only). Treat them as untrusted.
 - Starting a review costs two GitHub detail fetches (lookup, then `GET /pulls/:id`).
 - The `agent: "all"` option runs every enabled agent. The review route is rate-limited to 10 per minute.

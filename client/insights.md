@@ -94,6 +94,21 @@ jsdom 25 implements Blob/File but not `arrayBuffer()`, so any file-upload flow r
 
 Only `@testing-library/react` and `jest-dom` are dependencies, so `import userEvent from '@testing-library/user-event'` fails to resolve. Existing tests use `fireEvent`; adding user-event is a dependency change that needs explicit approval (the implementer and test-writer guards block `pnpm add`).
 
+### pnpm.overrides: lockfile must be regenerated with pnpm 10; local pnpm 12 ignores them
+**Date:** 2026-12-02
+**Evidence:** `client/package.json:40`, `.github/workflows/client.yml:35`
+
+- Editing `pnpm.overrides` without regenerating the lockfile fails CI's `--frozen-lockfile` with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`. Regenerate with CI's major: `npx pnpm@10 install --lockfile-only` (a plain pnpm 10 install aborts with `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` over a pnpm-12 `node_modules`).
+- pnpm 12 no longer reads the `pnpm` field in `package.json`, so `pnpm test`/`typecheck` and `./scripts/e2e.sh` (web start) fail locally with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN`. Workaround: run `npx vitest run`/`npx tsc --noEmit` directly, or put a `pnpm` → `npx -y pnpm@10` shim first on `PATH`. Durable fix (not done): move overrides to `pnpm-workspace.yaml`.
+
+> **Superseded 2026-12-02:** The overrides now live in `client/pnpm-workspace.yaml` and the `pnpm` field is gone from `package.json`. `pnpm install --frozen-lockfile --lockfile-only` passes unchanged on both pnpm 10 (CI) and pnpm 12, so `pnpm test`/`typecheck` and `./scripts/e2e.sh` run locally without the shim. When changing overrides, edit the yaml and regenerate the lockfile with pnpm 10.
+
+### Mermaid labels from repo data: entity-escape with `#` first, generate node ids
+**Date:** 2026-12-02
+**Evidence:** `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/_components/BlastRadiusCard/helpers.ts:5`, `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/_components/BlastRadiusCard/helpers.ts:18`
+
+Symbol names, file paths and endpoint strings are untrusted and `MermaidDiagram` injects the SVG with `innerHTML`. Quote every label and escape with mermaid entity codes (`#quot; #lt; #gt; #96; #124; #35;`), doing `#` first because every code starts with `#`; turn newlines into spaces; cap the length before escaping so an entity is never cut in half; use generated ids (`n0`, `n1`), never text-derived ones. `mermaid-parse.test.ts` pins that hostile labels still pass `mermaid.parse` on 11.17.2.
+
 ## Recurring Errors & Fixes
 
 ## Session Notes
