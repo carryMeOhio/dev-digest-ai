@@ -155,6 +155,12 @@ A bare `#N` in a PR body can point at another PR, and the issues endpoint happil
 
 With the flag off and no persisted row, `getIndexState` returns `degraded` / `no_data`, and `getBlastRadius` falls through to the ripgrep path with `reason: 'no_data'`. `flag_off` therefore never reaches a client; the Blast Radius card's "disabled" notice (`indexNotice` in `BlastRadiusCard/helpers.ts`) and the MCP "repo intelligence is off" status are unreachable until one of these endpoints reports the flag.
 
+### `vitest related` pulls testcontainer suites through the app-level smoke tests
+**Date:** 2026-12-05
+**Evidence:** `server/test/routes-smoke.test.ts`, `server/vitest.config.ts:14`
+
+`pnpm exec vitest related --run src/modules/blast-radius/service.ts` selected 19 files (46 s) including `*.it.test.ts`, because tests that call `buildApp()` import every module. Always add `--exclude '**/*.it.test.ts'` for narrow checks unless DB code changed (→ 4 files, 2 s). In non-TTY runs the default reporter is already compact, so `--reporter=dot` saves nothing; bound output with `| tail -n N`.
+
 ## Recurring Errors & Fixes
 
 ## Session Notes

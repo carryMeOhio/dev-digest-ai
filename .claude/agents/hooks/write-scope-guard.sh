@@ -2,6 +2,9 @@
 # PreToolUse guard for write-capable, path-scoped agents (registered in each agent's frontmatter only).
 #   write-scope-guard.sh test-writer  -> may write test files only
 #   write-scope-guard.sh doc-writer   -> may write docs Markdown only; Bash is read-only (inspect)
+#   write-scope-guard.sh spec-creator -> may write *.md under ONE module's specs/ folder per session
+#                                        (module lock) + the global registry docs/specs/README.md;
+#                                        Bash is read-only (inspect)
 # Layering: implementer-guard.sh runs first (VCS, installs, DB, secrets, .claude/ ...), then the
 # profile's path allowlist and extra Bash denials.
 # Input: hook JSON on stdin. Exit 2 = block (stderr is shown to the agent). Exit 0 = allow.
@@ -16,6 +19,7 @@ project_dir="$(cd "$project_dir" 2>/dev/null && pwd -P)" || project_dir="${CLAUD
 case "$profile" in
   test-writer) report="Test Report" ;;
   doc-writer)  report="Documentation Report" ;;
+  spec-creator) report="Spec Report" ;;
   *) echo "write-scope-guard: blocked: unknown profile '$profile'." >&2; exit 2 ;;
 esac
 
@@ -29,8 +33,8 @@ input="$(cat)"
 tool="$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)" || block "unparseable hook input"
 [ -z "$tool" ] && block "hook input has no tool_name"
 
-# doc-writer's Bash is strictly read-only.
-if [ "$profile" = "doc-writer" ] && [ "$tool" = "Bash" ]; then
+# doc-writer's and spec-creator's Bash is strictly read-only.
+if { [ "$profile" = "doc-writer" ] || [ "$profile" = "spec-creator" ]; } && [ "$tool" = "Bash" ]; then
   printf '%s' "$input" | "$here/readonly-guard.sh" inspect
   exit $?
 fi
@@ -87,6 +91,37 @@ case "$tool" in
         client/insights.md|server/insights.md|reviewer-core/insights.md) exit 0 ;;
         *) block "test-writer may write only test files, test helpers and insights.md, not $rel (production code changes go to the caller)" ;;
       esac
+    elif [ "$profile" = "spec-creator" ]; then
+      case "$rel" in
+        *.md) ;;
+        *) block "spec-creator may write only Markdown (*.md), not $rel" ;;
+      esac
+      # The global ID registry is shared by every module, so it is always writable.
+      [ "$rel" = "docs/specs/README.md" ] && exit 0
+      case "$rel" in
+        server/specs/*)        root="server/specs" ;;
+        client/specs/*)        root="client/specs" ;;
+        reviewer-core/specs/*) root="reviewer-core/specs" ;;
+        mcp/specs/*)           root="mcp/specs" ;;
+        docs/specs/*)          root="docs/specs" ;;
+        e2e/specs/*) block "e2e/specs holds JSON test flows, not specs" ;;
+        *) block "spec-creator may write only under server/specs, client/specs, reviewer-core/specs, mcp/specs or docs/specs (cross-package), not $rel" ;;
+      esac
+      # Module lock: the first spec write of a session pins the session to that specs root.
+      session="$(printf '%s' "$input" | jq -r '.session_id // empty')"
+      [ -z "$session" ] && block "hook input has no session_id, cannot enforce the module lock"
+      agent="$(printf '%s' "$input" | jq -r '.agent_id // empty')"
+      key="$(printf '%s' "${session}${agent:+-$agent}" | tr -c 'A-Za-z0-9_-' '_')"
+      lock_dir="${SPEC_LOCK_DIR:-${TMPDIR:-/tmp}/devdigest-spec-lock}"
+      mkdir -p "$lock_dir" 2>/dev/null || block "cannot create lock dir $lock_dir"
+      lock="$lock_dir/$key"
+      if [ -f "$lock" ]; then
+        locked="$(cat "$lock")"
+        [ "$locked" = "$root" ] && exit 0
+        block "this session is locked to $locked/; $rel is in another module. One module per session: return the spec for this module and start a new session for $root"
+      fi
+      printf '%s' "$root" > "$lock" || block "cannot write lock file $lock"
+      exit 0
     else
       case "$rel" in
         docs/agent-prompts/*-reviewer.md) block "docs/agent-prompts/*-reviewer.md mirror DB-stored prompts; change them via PUT /agents/:id, not here" ;;
@@ -97,7 +132,7 @@ case "$tool" in
       case "$rel" in
         docs/*.md) exit 0 ;;
         server/docs/*.md|client/docs/*.md|reviewer-core/docs/*.md|e2e/docs/*.md) exit 0 ;;
-        server/specs/*.md|client/specs/*.md|reviewer-core/specs/*.md) exit 0 ;;
+        server/specs/*.md|client/specs/*.md|reviewer-core/specs/*.md|mcp/specs/*.md) exit 0 ;;
         *) block "doc-writer may write only *.md under docs/, <package>/docs/ or <package>/specs/, not $rel" ;;
       esac
     fi

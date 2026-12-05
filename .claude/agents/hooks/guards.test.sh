@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
 # Self-test for the agent guard hooks. Run from the repo root:
 #   CLAUDE_PROJECT_DIR="$PWD" bash .claude/agents/hooks/guards.test.sh
-# Each case: <guard> <profile|-> <expected exit 0|2> <tool> <arg>
+# Each case: <guard> <profile|-> <expected exit 0|2> <tool> <arg> [session_id]
 #   tool Bash -> arg is the command; tool Edit/Write/... -> arg is the file_path.
+#   session_id (optional) is added to the hook JSON; spec-creator's module lock keys on it.
 set -u
 
 here="$(cd "$(dirname "$0")" && pwd)"
 export CLAUDE_PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$here/../../.." && pwd)}"
 pass=0; fail=0
 
+# Isolated lock dir for spec-creator's module lock, removed on exit.
+SPEC_LOCK_DIR="$(mktemp -d)"; export SPEC_LOCK_DIR
+trap 'rm -rf "$SPEC_LOCK_DIR"' EXIT
+
 t() {
-  local guard="$1" profile="$2" expected="$3" tool="$4" arg="$5" json actual
+  local guard="$1" profile="$2" expected="$3" tool="$4" arg="$5" sid="${6:-}" json actual
   if [ "$tool" = "Bash" ]; then
     json="$(jq -nc --arg t "$tool" --arg c "$arg" '{tool_name:$t, tool_input:{command:$c}}')"
   else
     json="$(jq -nc --arg t "$tool" --arg p "$arg" '{tool_name:$t, tool_input:{file_path:$p}}')"
   fi
+  [ -n "$sid" ] && json="$(printf '%s' "$json" | jq -c --arg s "$sid" '. + {session_id:$s}')"
   if [ "$profile" = "-" ]; then
     printf '%s' "$json" | "$here/$guard" >/dev/null 2>&1; actual=$?
   else
@@ -80,6 +86,35 @@ t $W doc-writer 2 Write 'docs/features/x.ts'
 t $W doc-writer 2 Write 'server/src/notes.md'
 t $W doc-writer 0 Bash  'git log --oneline -5'
 t $W doc-writer 2 Bash  'echo hi > docs/x.md'
+
+# spec-creator: module lock (session s1 locks to server/specs on its first write)
+S=spec-creator
+t $W $S 0 Write 'server/specs/SPEC-01-x.md'          s1
+t $W $S 0 Edit  'server/specs/SPEC-01-x.md'          s1
+t $W $S 0 Write 'server/specs/assets/SPEC-01/notes.md' s1
+t $W $S 2 Write 'client/specs/SPEC-02-y.md'          s1
+t $W $S 2 Write 'docs/specs/SPEC-03-z.md'            s1
+t $W $S 0 Edit  'docs/specs/README.md'               s1
+t $W $S 0 Write 'client/specs/SPEC-02-y.md'          s2
+t $W $S 2 Write 'server/specs/SPEC-01-x.md'          s2
+t $W $S 0 Write 'docs/specs/SPEC-03-z.md'            s3
+t $W $S 0 Write 'mcp/specs/SPEC-04-m.md'             s4
+# spec-creator: path and type rules
+t $W $S 2 Write 'server/specs/x.ts'                  s5
+t $W $S 2 Write 'e2e/specs/x.md'                     s5
+t $W $S 2 Write 'server/src/a.md'                    s5
+t $W $S 2 Write 'server/docs/features/x.md'          s5
+t $W $S 2 Write 'server/specs/../src/a.md'           s5
+t $W $S 2 Write '.claude/agents/x.md'                s5
+t $W $S 2 Write 'CLAUDE.md'                          s5
+t $W $S 2 Write '/tmp/server/specs/x.md'             s5
+t $W $S 2 NotebookEdit 'server/specs/x.ipynb'        s5
+t $W $S 2 Write 'server/specs/SPEC-09-nosession.md'
+# spec-creator: Bash is read-only
+t $W $S 0 Bash  'git log --oneline -5'
+t $W $S 0 Bash  'grep -rn "SPEC-" docs/specs'
+t $W $S 2 Bash  'echo x > server/specs/a.md'
+t $W $S 2 Bash  'cp a.md client/specs/a.md'
 
 # readonly inspect
 t $R inspect 0 Bash  'git diff $(git merge-base HEAD origin/main) --name-only'
