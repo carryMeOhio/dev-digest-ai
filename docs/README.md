@@ -13,9 +13,11 @@ Where DevDigest documentation lives and how to decide where a new page goes. The
 | `<pkg>/docs/features/<slug>.md` | A feature owned by one package | `server/docs/features/repo-intel.md` |
 | `<pkg>/docs/architecture/<slug>.md` | Diagrams and internals of one package | `reviewer-core/docs/architecture/grounding.md` |
 | `<pkg>/docs/adr/NNNN-<slug>.md` | Decisions that affect one package only | `client/docs/adr/0001-tanstack-query-keys.md` |
-| `<pkg>/specs/<slug>.md` | Behavioural specs: Given/When/Then scenarios from acceptance criteria | `server/specs/review-runs.md` |
+| `<pkg>/specs/SPEC-NN-<slug>.md` | Behavioural specs for one package: EARS acceptance criteria, traceability, NFRs. Written by `spec-creator`, see [`specs/README.md`](specs/README.md) | `server/specs/SPEC-03-run-dedup.md` |
+| `docs/specs/SPEC-NN-<slug>.md` | Specs for features that span two or more packages, plus the global SPEC ID registry ([`specs/README.md`](specs/README.md)) | `docs/specs/SPEC-00-example.md` |
+| `docs/plans/PLAN-NN-<slug>.md` | Approved Development Plans from `implementation-planner`, saved verbatim by the main thread. All packages use this one folder. Agent reports for a run go in `docs/plans/PLAN-NN/reports/<stage>.md`. These are working records, not prose docs: `doc-writer` doesn't edit them. See [`execute-plan`](../.claude/skills/execute-plan/SKILL.md) | `docs/plans/PLAN-01-blast-radius-filters.md` |
 
-`<pkg>` is one of `server`, `client`, `reviewer-core`, `e2e`. The `e2e` package has `docs/` only. `e2e/specs/*.flow.json` holds test flows, which are code, not docs.
+`<pkg>` is one of `server`, `client`, `reviewer-core`, `mcp`, `e2e`. The `e2e` package has `docs/` only. `e2e/specs/*.flow.json` holds test flows, which are code, not docs.
 
 ### Existing entries (not moved)
 
@@ -29,6 +31,7 @@ Where DevDigest documentation lives and how to decide where a new page goes. The
 | [`agent-prompts/choosing-a-model.md`](agent-prompts/choosing-a-model.md) | Guide to choosing a model per agent |
 | [`skills/api-contract-pack/`](skills/api-contract-pack/README.md) | A sample skill pack (fixture) used in experiments |
 | [`skills-control-experiment.md`](skills-control-experiment.md) | Guide: a control experiment that measures what skills change in a review |
+| [`specs/`](specs/README.md) | Spec-Driven Development: SPEC ID registry, lifecycle, cross-package specs, the `SPEC-00` reference example and the `spec-creator` eval set |
 
 ## Placement procedure
 
@@ -37,7 +40,7 @@ Go through the rules in order and stop at the first one that applies.
 1. **Update before you create.** If an existing page already covers the topic (search `docs/` and `*/docs/`), update that page.
 2. **Decide the kind of page.** Each page has one [Diátaxis](https://diataxis.fr/) type. Keep to that type and link out to the others.
    - A decision with alternatives and trade-offs → `adr/` (*explanation*)
-   - Acceptance scenarios → `specs/` (*reference*)
+   - Requirements and acceptance criteria (EARS) → `specs/` (*reference*). New specs are written by the `spec-creator` agent, not by hand or by `doc-writer`.
    - Steps to reach a goal → `guides/`. A *how-to* is "action and only action".
    - How a feature works, what it consists of, and its contracts → `features/` or `architecture/` (*reference* / *explanation*). Reference is "neutral description".
 3. **Decide the owner.** Base this on the plan's **Packages** line or on the files the change touched.

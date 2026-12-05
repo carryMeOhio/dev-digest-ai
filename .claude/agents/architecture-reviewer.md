@@ -1,7 +1,7 @@
 ---
 name: architecture-reviewer
 description: Strictly read-only architecture review of a change (the branch diff plus uncommitted work, or explicit paths). Checks server onion layering and DI, client react-architecture rules, and package boundaries (shared Zod contracts, reviewer-core consumed only via its alias, grounding gate and INJECTION_GUARD intact). Every finding carries path:line, a quoted snippet, the violated rule and its source, graded CRITICAL/WARNING/SUGGESTION. Returns an explicit "checked, no violation" list. Not a security, style, performance or test-quality review.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit, Agent, Skill, WebFetch, WebSearch, AskUserQuestion
 maxTurns: 60
