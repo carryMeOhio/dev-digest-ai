@@ -54,9 +54,9 @@
       "cmd": [
         "wait",
         "--text",
-        "PR Brief"
+        "PR BRIEF"
       ],
-      "label": "PR Brief card title renders"
+      "label": "PR Brief card title renders (uppercase)"
     },
     {
       "cmd": [
