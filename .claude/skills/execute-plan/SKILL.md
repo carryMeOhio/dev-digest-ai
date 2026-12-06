@@ -116,6 +116,7 @@ With `tests: pending`, doc-writer documents the feature but **doesn't** set the 
   2. If it reports *Suspected production bugs*, run `implementer` with `mode: fix` and those rows.
   3. Re-run `plan-verifier` with `mode: final` (without `tests: pending`). Only that `VERIFIED` lets `doc-writer` set the spec to `implemented`.
 - Run the `engineering-insights` wrap-up if the run surfaced something non-obvious about the pipeline itself.
+- **Last step: run the [`workflow-retro`](../workflow-retro/SKILL.md) skill with the plan path.** It writes `docs/plans/PLAN-NN/reports/retro.md` (tokens, $ estimate, agent timeline, per-agent scorecard, observations and suggested improvements) and appends one line to `docs/retros/ledger.jsonl`. Relay only its headline line and top 3 suggestions.
 - Don't commit, push or open a PR unless the user asks.
 
 ## 8. Context hygiene (applies throughout)

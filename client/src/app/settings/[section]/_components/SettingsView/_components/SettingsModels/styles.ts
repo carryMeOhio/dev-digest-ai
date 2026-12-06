@@ -26,6 +26,16 @@ export const s = {
     color: "var(--text-muted)",
     lineHeight: 1.45,
   } satisfies CSSProperties,
+  numberInput: {
+    width: 140,
+    padding: "7px 10px",
+    borderRadius: 7,
+    border: "1px solid var(--border)",
+    background: "var(--bg-surface)",
+    color: "var(--text-primary)",
+    fontSize: 13,
+  } satisfies CSSProperties,
+  inlineError: { marginTop: 6, fontSize: 12, color: "var(--danger, #e5484d)" } satisfies CSSProperties,
   note: {
     display: "flex",
     gap: 10,

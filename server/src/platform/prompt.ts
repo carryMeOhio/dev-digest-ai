@@ -7,6 +7,9 @@ export {
   assemblePrompt,
   wrapUntrusted,
   INJECTION_GUARD,
+  PROJECT_CONTEXT_HEADING,
+  renderProjectContextDoc,
+  type ProjectContextDoc,
   type PromptParts,
   type AssembledPrompt,
 } from '@devdigest/reviewer-core';

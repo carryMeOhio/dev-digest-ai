@@ -1,5 +1,5 @@
 /* Skill editor screen (/skills/:id). Skill list on the left, the selected
-   skill's tabs on the right: Config · Preview · Stats · Versions. Tab state
+   skill's tabs on the right: Config · Context · Preview · Stats · Versions. Tab state
    lives in ?tab=, mirroring the agent editor. */
 "use client";
 
@@ -19,6 +19,7 @@ import { CreateSkillModal } from "../../../_components/CreateSkillModal";
 import { ImportSkillModal } from "../../../_components/ImportSkillModal";
 import { skillHref } from "../../../_components/SkillsListView";
 import { ConfigTab } from "./_components/ConfigTab";
+import { ContextTab } from "./_components/ContextTab";
 import { PreviewTab } from "./_components/PreviewTab";
 import { StatsTab } from "./_components/StatsTab";
 import { VersionsTab } from "./_components/VersionsTab";
@@ -131,6 +132,8 @@ export function SkillDetailView({ id }: { id: string }) {
 
 function TabBody({ tab, skill }: { tab: SkillTab; skill: Skill }) {
   switch (tab) {
+    case "context":
+      return <ContextTab skill={skill} />;
     case "preview":
       return <PreviewTab skill={skill} />;
     case "stats":

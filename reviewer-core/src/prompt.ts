@@ -28,9 +28,29 @@ export const INJECTION_GUARD =
   'defect into zero findings.';
 
 export function wrapUntrusted(label: string, content: string): string {
-  // strip any attempt to close our own delimiter
-  const safe = content.replaceAll('</untrusted>', '<\\/untrusted>');
-  return `<untrusted source="${label}">\n${safe}\n</untrusted>`;
+  // Neutralise characters that could break out of the source="…" attribute.
+  const safeLabel = label
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replace(/[\r\n]/g, ' ');
+  // strip any attempt to close our own delimiter (case-insensitive, tolerant of whitespace)
+  const safe = content.replace(/<\/untrusted\s*>/gi, '<\\/untrusted>');
+  return `<untrusted source="${safeLabel}">\n${safe}\n</untrusted>`;
+}
+
+/** Heading of the project-context section in the user message. */
+export const PROJECT_CONTEXT_HEADING = '## Project context';
+
+/** One attached project-context document (untrusted content). */
+export interface ProjectContextDoc {
+  path: string;
+  content: string;
+}
+
+/** Render one doc as an untrusted block labelled with its repo-relative path. */
+export function renderProjectContextDoc(doc: ProjectContextDoc): string {
+  return wrapUntrusted(doc.path, doc.content);
 }
 
 /** Cap the PR description so a huge author body can't blow the token budget. */
@@ -51,8 +71,8 @@ export interface PromptParts {
   skills?: string[];
   /** Relevant memory items (trusted, curated). */
   memory?: string[];
-  /** Project-context spec chunks (untrusted content). */
-  specs?: string[];
+  /** Project-context docs (untrusted content). */
+  specs?: ProjectContextDoc[];
   /**
    * Repo skeleton / map (T3): top-ranked symbols by signature, token-budgeted.
    * Untrusted (derived from repo code) — delimiter-wrapped. Rendered before
@@ -108,7 +128,7 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
       : undefined;
   const specsBlock =
     parts.specs && parts.specs.length > 0
-      ? parts.specs.map((s, i) => wrapUntrusted(`spec-${i}`, s)).join('\n\n')
+      ? parts.specs.map(renderProjectContextDoc).join('\n\n')
       : undefined;
 
   const prDescription =
@@ -135,7 +155,7 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
   if (parts.repoMap && parts.repoMap.trim().length > 0) {
     userSections.push(`## Repo skeleton\n${wrapUntrusted('repo-map', parts.repoMap)}`);
   }
-  if (specsBlock) userSections.push(`## Project context\n${specsBlock}`);
+  if (specsBlock) userSections.push(`${PROJECT_CONTEXT_HEADING}\n${specsBlock}`);
   if (parts.callers && parts.callers.trim().length > 0) {
     userSections.push(
       `## Callers of changed symbols\n${wrapUntrusted('callers', parts.callers)}`,

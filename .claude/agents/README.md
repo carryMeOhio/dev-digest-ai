@@ -39,6 +39,8 @@ request (+ approved spec) ─► implementation-planner ─► plan saved to doc
              (optional) /security-review · /code-review
                 ▼
              doc-writer (docs; spec stays approved while tests are pending)
+                ▼
+             workflow-retro skill (retro.md: tokens, $, timeline, scorecard, suggestions + docs/retros/ledger.jsonl)
 
   Manual, outside /execute-plan:  test-writer (owns all new tests) → implementer mode=fix if it finds prod bugs
                                   → plan-verifier mode=final (no tests: pending) → doc-writer sets spec → implemented
@@ -64,6 +66,7 @@ request (+ approved spec) ─► implementation-planner ─► plan saved to doc
 5. **test-writer is not part of `/execute-plan`** (to save tokens). The implementer writes no new tests, so until you run test-writer by hand, the plan's *New tests* lines and the spec's test-based ACs are uncovered.
 6. **Gate 2.** `plan-verifier` (`mode: final`, `tests: pending`) runs the full suites (the only time in the pipeline), so the existing tests are proven green. It builds the full traceability matrix, with every spec `AC-n` and `NFR-n` getting its own row. Rows that need a new test are `DEFERRED`. `NOT MET` goes to a fix round. You decide on `NOT VERIFIABLE` rows. Then run `/security-review` if the plan asks for it.
 7. `doc-writer` documents what was built. It leaves the spec `approved` while tests are pending.
+   Then `/execute-plan` runs the [`workflow-retro`](../skills/workflow-retro/SKILL.md) skill, which writes `reports/retro.md` and appends to `docs/retros/ledger.jsonl`. Run `/workflow-retro` by hand after any other multi-agent session (e.g. spec-creator interviews).
 8. **Manually, later:** run `test-writer` (plan + spec + reports), fix any suspected production bugs with `implementer` in `mode: fix`, then re-run `plan-verifier` `mode: final` without `tests: pending`. Only that `VERIFIED` lets `doc-writer` set `Status: implemented` and add `Verified by` links.
 
 The verifier and the reviewer are independent checks. Give them paths and finding rows, not your own conclusions. Fresh context is the point: they "haven't seen your reasoning".

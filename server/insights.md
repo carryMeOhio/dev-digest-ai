@@ -30,6 +30,12 @@ A skill body is an instruction the user vetted and switched on, so it is joined 
 
 `runOneAgent` calls `completeAgentRun` (status → `done`) and only afterwards `saveRunTrace`, so for a moment a terminal run has no trace row. `waitForPrRuns` (`server/test/helpers/runs.ts`) returns on status alone, so a test that reads `run_traces` straight after it is racy: it passes in isolation and fails under a loaded parallel suite with `Cannot read properties of undefined (reading 'trace')`. Poll for the trace row itself. The UI is unaffected because it waits for the SSE completion event, which fires after the save.
 
+### Auditing reviewer-core type changes with production callers only misses server tests
+**Date:** 2026-12-06
+**Evidence:** `reviewer-core/src/prompt.ts:33`, `server/test/prompt-callers.test.ts:20`, `server/test/prompt-structured.test.ts:19`
+
+When an exported reviewer-core type changes shape (e.g. `PromptParts.specs` went `string[]` → `{ path, content }[]`), a caller audit over `server/src` misses `server/test/*` fixtures that build prompts directly; they crash at runtime (`reading 'replaceAll'` inside `wrapUntrusted`) and still typecheck if the fixture is loosely typed. `vitest related` run inside reviewer-core never reaches server tests that import it through the path alias, so grep `server/test` as well and run the server tests that import `platform/prompt` before calling the change done.
+
 ## Codebase Patterns
 
 ### PR-list cost aggregation: sum latest completed run per distinct agent
@@ -196,3 +202,15 @@ Already in place: the `pr_intent` table, the `Intent` contract, the `review_inte
 **Evidence:** `server/src/modules/intent/service.ts:165`
 
 Today a failed derivation upserts an empty `failed` row over the last good one. Reviews are unaffected, but the card loses the earlier result. Consider keeping the last ready content and storing only status and error alongside it.
+
+### Should GET /settings validate a stored project-context budget the way runs do?
+**Date:** 2026-12-06
+**Evidence:** `server/src/modules/settings/routes.ts:27`, `server/src/modules/context/service.ts:224`
+
+`withBudgetDefault` only fills `project_context_budget` when it is `undefined`/`null`, so an invalid stored value (written before the Zod cap, or edited directly in the DB) is returned to the Context tabs as-is, while `getBudget` falls back to 8,000 for review runs. The tab's budget warning and the run's actual skip point can then disagree. PUT rejects bad values with 422, so this needs a bad row to surface; share one sanitising helper if it ever matters.
+
+### Should run-context read the budget without constructing ProjectContextService?
+**Date:** 2026-12-06
+**Evidence:** `server/src/modules/context/run-context.ts:62`
+
+`resolveProjectContext` does `new ProjectContextService(container).getBudget(ws)` on every review run just to reuse the 8,000 fallback. It is cheap (the scan cache lives on the container, not the service), but it couples run pre-work to the whole HTTP-facing service. If the service grows constructor work, move the budget rule into `modules/context/helpers.ts` (pure) plus `ContextRepository.budgetSetting`, and call those from both places.

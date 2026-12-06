@@ -3,8 +3,10 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { and, eq } from 'drizzle-orm';
 import {
   SettingsUpdate,
+  DEFAULT_PROJECT_CONTEXT_BUDGET,
   ConnTestRequest,
   type ConnTestResult,
+  type Settings,
   type SecretsStatus,
 } from '@devdigest/shared';
 import * as t from '../../db/schema.js';
@@ -21,6 +23,11 @@ import { rowsToSettings } from './helpers.js';
  * Secrets are NOT stored here — only non-secret prefs. test-connection reads
  * the key via SecretsProvider and does a cheap live call (listModels / GET user).
  */
+/** `GET /settings` returns raw rows, so apply the budget default explicitly. */
+function withBudgetDefault(s: Settings): Settings {
+  return { ...s, project_context_budget: s.project_context_budget ?? DEFAULT_PROJECT_CONTEXT_BUDGET };
+}
+
 export default async function settingsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
   const { container } = app;
@@ -31,7 +38,7 @@ export default async function settingsRoutes(appBase: FastifyInstance) {
       .select()
       .from(t.settings)
       .where(eq(t.settings.workspaceId, workspaceId));
-    return rowsToSettings(rows);
+    return withBudgetDefault(rowsToSettings(rows));
   });
 
   // Which provider keys are configured (booleans only — the values are NEVER
@@ -62,7 +69,7 @@ export default async function settingsRoutes(appBase: FastifyInstance) {
       .select()
       .from(t.settings)
       .where(eq(t.settings.workspaceId, workspaceId));
-    return rowsToSettings(rows);
+    return withBudgetDefault(rowsToSettings(rows));
   });
 
   app.post(

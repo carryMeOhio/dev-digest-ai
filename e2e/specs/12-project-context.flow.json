@@ -1,0 +1,18 @@
+{
+  "name": "Project Context page and agent Context tab are reachable",
+  "description": "Opens the Project Context page from the sidebar and asserts its title, then opens the seeded Test Quality Reviewer and asserts the editor has a Context tab. Read-only: no attach and no rescan. Asserts only titles and tab presence because the hermetic seed repo may have no clone (page then shows the not-cloned state).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "repo data settles" },
+    { "cmd": ["find", "text", "Project Context", "click"], "label": "click the Project Context sidebar item" },
+    { "cmd": ["wait", "--url", "/context"], "label": "navigate to the context route" },
+    { "cmd": ["wait", "--text", "Project Context"], "label": "page title renders" },
+    { "cmd": ["open", "{BASE}/agents"], "label": "load the agents page" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "agents fetch settles" },
+    { "cmd": ["wait", "--text", "Test Quality Reviewer"], "label": "the seeded agent is visible" },
+    { "cmd": ["find", "text", "Test Quality Reviewer", "click"], "label": "open the agent editor" },
+    { "cmd": ["wait", "--url", "/agents/"], "label": "editor route reached" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Context"], "label": "the Context tab exists and can be opened" }
+  ]
+}

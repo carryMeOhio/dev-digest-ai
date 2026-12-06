@@ -259,6 +259,14 @@ export class MockGitHubClient implements GitHubClient {
 export interface MockGitOptions {
   diff?: string;
   files?: Record<string, string>;
+  /** `listTrackedFiles` returns null (no clone). */
+  notCloned?: boolean;
+  /** Explicit tracked listing; default derives from `files` keys. */
+  trackedFiles?: { path: string; size?: number; sha?: string }[];
+  /** Raw bytes per path; preferred over `files` in `readFileBytes`. */
+  fileBytes?: Record<string, Uint8Array>;
+  /** Paths whose read throws an error with code `E_PATH_ESCAPE`. */
+  escapePaths?: string[];
   /** Name-only diff result (drives the incremental indexer's "changed files since X" path). */
   diffNameOnly?: string[];
   /** Override `currentHead()` so tests can simulate "sha unchanged since last index". */
@@ -308,6 +316,35 @@ export class MockGitClient implements GitClient {
   }
   async readFile(_repo: RepoRef, path: string): Promise<string> {
     return this.opts.files?.[path] ?? '';
+  }
+  async readFileBytes(_repo: RepoRef, path: string): Promise<Uint8Array> {
+    if (this.opts.escapePaths?.includes(path)) {
+      throw Object.assign(new Error(`Path escapes the repository checkout: ${path}`), {
+        code: 'E_PATH_ESCAPE',
+      });
+    }
+    const bytes = this.opts.fileBytes?.[path];
+    if (bytes) return bytes;
+    const text = this.opts.files?.[path];
+    if (text === undefined) {
+      throw Object.assign(new Error(`ENOENT: ${path}`), { code: 'ENOENT' });
+    }
+    return new Uint8Array(Buffer.from(text, 'utf8'));
+  }
+  async listTrackedFiles(): Promise<{ path: string; size: number; sha: string }[] | null> {
+    if (this.opts.notCloned) return null;
+    if (this.opts.trackedFiles) {
+      return this.opts.trackedFiles.map((f) => ({
+        path: f.path,
+        size: f.size ?? Buffer.byteLength(this.opts.files?.[f.path] ?? '', 'utf8'),
+        sha: f.sha ?? `mock-${f.path}`,
+      }));
+    }
+    return Object.keys(this.opts.files ?? {}).map((path) => ({
+      path,
+      size: Buffer.byteLength(this.opts.files![path]!, 'utf8'),
+      sha: `mock-${path}`,
+    }));
   }
 }
 

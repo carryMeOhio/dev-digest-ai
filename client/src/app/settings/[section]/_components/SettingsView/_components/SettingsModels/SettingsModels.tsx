@@ -3,6 +3,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { FormField, SearchableSelect, Icon, Toggle } from "@devdigest/ui";
+import { DEFAULT_PROJECT_CONTEXT_BUDGET, MAX_PROJECT_CONTEXT_BUDGET } from "@devdigest/shared";
 import { useSettings, useUpdateSettings } from "@/lib/hooks/settings";
 import { useProviderModels } from "@/lib/hooks/agents";
 import { toModelOptions } from "@/lib/model-label";
@@ -34,6 +35,27 @@ export function SettingsModels() {
 
   // `GET /settings` returns raw rows, so an absent value means "on".
   const setIntentLayer = (on: boolean) => update.mutate({ intent_layer_enabled: on });
+
+  const storedBudget = settings?.project_context_budget ?? DEFAULT_PROJECT_CONTEXT_BUDGET;
+  const [budget, setBudget] = React.useState(String(storedBudget));
+  const [budgetError, setBudgetError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setBudget(String(storedBudget));
+  }, [storedBudget]);
+
+  const saveBudget = () => {
+    const n = Number(budget);
+    if (budget.trim() === "" || !Number.isInteger(n) || n < 1 || n > MAX_PROJECT_CONTEXT_BUDGET) {
+      setBudgetError(t("models.contextBudgetInvalid"));
+      return;
+    }
+    setBudgetError(null);
+    if (n === storedBudget) return;
+    update.mutate(
+      { project_context_budget: n },
+      { onError: () => setBudgetError(t("models.contextBudgetRejected")) },
+    );
+  };
 
   return (
     <div style={s.wrap}>
@@ -76,6 +98,32 @@ export function SettingsModels() {
         </span>
         <Toggle on={settings?.intent_layer_enabled !== false} onChange={setIntentLayer} />
       </label>
+
+      <div style={s.row}>
+        <FormField label={t("models.contextBudget")} hint={t("models.contextBudgetHint")}>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_PROJECT_CONTEXT_BUDGET}
+            step={1}
+            value={budget}
+            aria-label={t("models.contextBudget")}
+            aria-invalid={budgetError != null}
+            onChange={(e) => setBudget(e.target.value)}
+            onBlur={saveBudget}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") saveBudget();
+            }}
+            style={s.numberInput}
+          />
+        </FormField>
+        {budgetError && (
+          <div role="alert" style={s.inlineError}>
+            {budgetError}
+          </div>
+        )}
+      </div>
 
       <div style={s.note}>
         <Icon.Info size={15} style={s.noteIcon} />

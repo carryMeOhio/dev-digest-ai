@@ -7,10 +7,11 @@ export interface DetailTab {
   icon: IconName;
 }
 
-export type SkillTab = "config" | "preview" | "stats" | "versions";
+export type SkillTab = "config" | "context" | "preview" | "stats" | "versions";
 
 export const TABS: readonly DetailTab[] = [
   { key: "config", labelKey: "detail.tabs.config", icon: "Settings" },
+  { key: "context", labelKey: "detail.tabs.context", icon: "FileText" },
   { key: "preview", labelKey: "detail.tabs.preview", icon: "Eye" },
   { key: "stats", labelKey: "detail.tabs.stats", icon: "BarChart" },
   { key: "versions", labelKey: "detail.tabs.versions", icon: "History" },
