@@ -1,6 +1,6 @@
 {
-  "name": "PR Overview shows the Blast radius card",
-  "description": "Open PR #482 (Overview tab is the default) and confirm the Blast radius card renders. Asserts only the card title (rendered uppercase via CSS text-transform) because index state, and therefore data, is not deterministic in the hermetic stack. Same only-repo precondition as flows 02/04/05/08.",
+  "name": "PR Overview shows the PR Brief card",
+  "description": "Open PR #482 (Overview tab is the default) and confirm the PR Brief card renders with its empty state and Generate action. The Blast radius card now renders inside the brief only after one is generated, and the hermetic stack has no LLM, so the flow asserts the card title and generate button. Same only-repo precondition as flows 02/04/05/08.",
   "steps": [
     {
       "cmd": [
@@ -54,9 +54,17 @@
       "cmd": [
         "wait",
         "--text",
-        "BLAST RADIUS"
+        "PR Brief"
       ],
-      "label": "Blast radius card title renders (uppercase)"
+      "label": "PR Brief card title renders"
+    },
+    {
+      "cmd": [
+        "wait",
+        "--text",
+        "Generate brief"
+      ],
+      "label": "empty state offers the Generate brief action"
     }
   ]
 }
