@@ -16,12 +16,15 @@ export function CodeLine({
   threads,
   commenting,
   annotations,
+  highlighted,
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotations;
+  /** Deep-link target line: marked with aria-current and a highlight. */
+  highlighted?: boolean;
 }) {
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
@@ -46,7 +49,14 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={{ ...lineRowFor(ln.kind), ...accentFor(decoration?.accent) }}>
+      <div
+        style={{
+          ...lineRowFor(ln.kind),
+          ...accentFor(decoration?.accent),
+          ...(highlighted ? s.highlightRow : {}),
+        }}
+        {...(highlighted ? { "aria-current": "location" as const, "data-highlighted": "true" } : {})}
+      >
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button

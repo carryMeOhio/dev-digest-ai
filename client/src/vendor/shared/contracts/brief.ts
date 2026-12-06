@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 /**
  * PR Brief building blocks: Intent, Blast radius, Risks, PR History,
- * Smart Diff. Composed into PrBrief.
+ * Smart Diff, plus the generated brief (BriefDerivation, PrBriefRecord).
+ * PrBrief is the stored pr_brief.json document.
  */
 
 // ---- Intent ----
@@ -118,6 +119,67 @@ export const Risks = z.object({
 });
 export type Risks = z.infer<typeof Risks>;
 
+// ---- PR Brief (generated) ----
+export const BriefRiskArea = z.object({
+  title: z.string().max(80),
+  explanation: z.string(),
+  severity: RiskSeverity,
+  kind: IntentRiskKind,
+  file: z.string(),
+  line: z.number().int().positive().nullable(),
+});
+export type BriefRiskArea = z.infer<typeof BriefRiskArea>;
+
+export const BriefFocusItem = z.object({
+  file: z.string(),
+  line: z.number().int().positive().nullable(),
+  reason: z.string().max(200),
+});
+export type BriefFocusItem = z.infer<typeof BriefFocusItem>;
+
+/** LLM output schema. No length/count limits: oversized output is clamped by grounding, not rejected. */
+export const BriefDerivation = z.object({
+  summary: z.string(),
+  risk_areas: z.array(
+    z.object({
+      title: z.string(),
+      explanation: z.string(),
+      severity: RiskSeverity,
+      kind: IntentRiskKind,
+      file: z.string(),
+      line: z.number().int().nullable(),
+    }),
+  ),
+  review_focus: z.array(
+    z.object({
+      file: z.string(),
+      line: z.number().int().nullable(),
+      reason: z.string(),
+    }),
+  ),
+});
+export type BriefDerivation = z.infer<typeof BriefDerivation>;
+
+export const PrBriefStatus = z.enum(['ready', 'failed']);
+export type PrBriefStatus = z.infer<typeof PrBriefStatus>;
+
+export const PrBriefRecord = z.object({
+  pr_id: z.string(),
+  status: PrBriefStatus,
+  error: z.string().nullable(),
+  summary: z.string().max(400),
+  risk_areas: z.array(BriefRiskArea).max(6),
+  review_focus: z.array(BriefFocusItem).max(8),
+  model: z.string().nullable(),
+  tokens_in: z.number().int().nullable(),
+  tokens_out: z.number().int().nullable(),
+  cost_usd: z.number().nullable(),
+  head_sha: z.string(),
+  generated_at: z.string(),
+  stale: z.boolean(),
+});
+export type PrBriefRecord = z.infer<typeof PrBriefRecord>;
+
 // ---- PR History ----
 export const PrHistoryItem = z.object({
   pr_number: z.number().int(),
@@ -169,11 +231,10 @@ export const SmartDiff = z.object({
 });
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
-// ---- Composed PR Brief (pr_brief.json) ----
+// ---- Stored PR Brief document (pr_brief.json) ----
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
-  risks: Risks,
-  history: PrHistory,
+  summary: z.string(),
+  risk_areas: z.array(BriefRiskArea),
+  review_focus: z.array(BriefFocusItem),
 });
 export type PrBrief = z.infer<typeof PrBrief>;

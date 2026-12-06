@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { SmartDiff } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
 import shell from "../../../../../../../../messages/en/shell.json";
+import brief from "../../../../../../../../messages/en/brief.json";
 import { mkFile, mkFinding } from "./fixtures.test-data";
 
 const mutate = vi.fn();
@@ -47,7 +48,7 @@ const OPEN = mkFinding({ id: "f1", file: "src/config.ts", severity: "CRITICAL", 
 
 function renderTab(findings = [OPEN], files = FILES) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview, shell, brief }}>
       <DiffTab
         prId="pr1"
         filesCount={2}
@@ -196,5 +197,68 @@ describe("DiffTab fallbacks", () => {
     fireEvent.click(wiring);
     expect(screen.getByText("src/config.ts")).toBeInTheDocument();
     expect(screen.getByText("src/api.ts")).toBeInTheDocument();
+  });
+});
+
+describe("DiffTab deep link (AC-47..AC-51, AC-59)", () => {
+  let scrollSpy: ReturnType<typeof vi.fn>;
+  let scrolledEl: Element | null;
+  beforeEach(() => {
+    scrolledEl = null;
+    scrollSpy = vi.fn(function (this: Element) {
+      scrolledEl = this;
+    });
+    Element.prototype.scrollIntoView = scrollSpy as unknown as typeof Element.prototype.scrollIntoView;
+  });
+  afterEach(() => {
+    // @ts-expect-error restore jsdom default (no scrollIntoView)
+    delete Element.prototype.scrollIntoView;
+  });
+
+  it("smart order: opens the collapsed group and file, scrolls and focuses its header, highlights the line", () => {
+    searchString = "file=src/config.ts&line=12";
+    renderTab();
+    expect(screen.getByRole("button", { name: /Wiring/ })).toHaveAttribute("aria-expanded", "true");
+    const header = screen.getByText("src/config.ts").closest("div")!;
+    expect(scrollSpy).toHaveBeenCalled();
+    expect(scrolledEl).toBe(header);
+    expect(header).toHaveFocus();
+    // the other group stays collapsed
+    expect(screen.getByRole("button", { name: /Core logic/ })).toHaveAttribute("aria-expanded", "false");
+    const current = document.querySelectorAll('[aria-current="location"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent("added twelve");
+  });
+
+  it("original order works the same way (AC-48)", () => {
+    searchString = "order=original&file=src/api.ts";
+    renderTab();
+    expect(screen.getByText("src/api.ts").closest("div")).toHaveFocus();
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a line outside the rendered hunks highlights nothing but the card stays open (AC-59)", () => {
+    searchString = "order=original&file=src/config.ts&line=999";
+    renderTab();
+    expect(screen.getAllByText("added twelve").length).toBeGreaterThan(0);
+    expect(document.querySelector('[aria-current="location"]')).toBeNull();
+  });
+
+  it("unknown or hostile file params show a dismissible notice and still render the list (AC-49, AC-51)", () => {
+    searchString = `order=original&file=${encodeURIComponent('x"] ../ghost.ts')}`;
+    renderTab();
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent("File no longer in this PR");
+    expect(scrollSpy).not.toHaveBeenCalled();
+    expect(screen.getByText("src/config.ts")).toBeInTheDocument();
+    fireEvent.click(within(notice).getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByText("src/api.ts")).toBeInTheDocument();
+  });
+
+  it("no file param: no notice and no scrolling", () => {
+    renderTab();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(scrollSpy).not.toHaveBeenCalled();
   });
 });

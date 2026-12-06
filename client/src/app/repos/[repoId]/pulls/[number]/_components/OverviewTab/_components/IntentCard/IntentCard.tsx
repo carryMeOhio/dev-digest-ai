@@ -22,7 +22,7 @@ function ScopeList({ items, kind }: { items: string[]; kind: "in" | "out" }) {
   );
 }
 
-function IntentBody({ rec }: { rec: PrIntentRecord }) {
+function IntentBody({ rec, hideRiskChips = false }: { rec: PrIntentRecord; hideRiskChips?: boolean }) {
   const t = useTranslations("brief.intent");
   const hasScope = rec.in_scope.length > 0 || rec.out_of_scope.length > 0;
   return (
@@ -42,7 +42,7 @@ function IntentBody({ rec }: { rec: PrIntentRecord }) {
         </div>
       )}
 
-      {rec.risk_areas.length > 0 && (
+      {!hideRiskChips && rec.risk_areas.length > 0 && (
         <div>
           <div style={s.colTitle}>{t("riskAreas")}</div>
           <div style={s.chips}>
@@ -78,7 +78,13 @@ function IntentBody({ rec }: { rec: PrIntentRecord }) {
 }
 
 /** The PR Overview "Intent" card: derived intent, scope, risks, sources, confidence. */
-export function IntentCard({ prId }: { prId: string | null | undefined }) {
+export function IntentCard({
+  prId,
+  hideRiskChips = false,
+}: {
+  prId: string | null | undefined;
+  hideRiskChips?: boolean;
+}) {
   const t = useTranslations("brief.intent");
   const { data: rec, isLoading } = usePrIntent(prId);
   const refresh = useRefreshIntent(prId);
@@ -116,7 +122,7 @@ export function IntentCard({ prId }: { prId: string | null | undefined }) {
             <Button onClick={onRefresh} loading={refresh.isPending}>{t("retry")}</Button>
           </div>
         ) : ready && rec ? (
-          <IntentBody rec={rec} />
+          <IntentBody rec={rec} hideRiskChips={hideRiskChips} />
         ) : (
           <p style={s.muted}>{t("empty")}</p>
         )}

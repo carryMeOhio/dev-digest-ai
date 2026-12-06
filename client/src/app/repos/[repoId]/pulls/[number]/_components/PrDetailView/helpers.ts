@@ -19,3 +19,8 @@ export function selectLethalTrifecta(findings: FindingRecord[]): FindingRecord[]
 export function findRun(runs: ReviewRecord[], runId: string | null): ReviewRecord | undefined {
   return runId ? runs.find((r) => r.run_id === runId) : undefined;
 }
+
+/** Search-param updates for a tab switch: leaving Files changed clears the file/line deep-link. */
+export function tabUpdates(tab: string): Record<string, string | null> {
+  return tab === "diff" ? { tab } : { tab, file: null, line: null };
+}

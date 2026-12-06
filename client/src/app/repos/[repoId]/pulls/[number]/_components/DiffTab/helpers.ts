@@ -114,3 +114,20 @@ export function groupFiles(smart: SmartDiff, files: PrFile[]): FileGroup[] {
   }
   return groups.filter((g) => g.files.length > 0);
 }
+
+/** Resolve the `file`/`line` deep-link params against the PR's own paths (never trusted as selectors). */
+export function resolveDeepLink(
+  files: { path: string }[],
+  fileParam: string | null,
+  lineParam: string | null,
+): { target: { path: string; line: number | null } | null; missing: boolean } {
+  if (!fileParam) return { target: null, missing: false };
+  const match = files.find((f) => f.path === fileParam);
+  if (!match) return { target: null, missing: true };
+  let line: number | null = null;
+  if (lineParam && /^\d{1,7}$/.test(lineParam)) {
+    const n = Number(lineParam);
+    if (n > 0) line = n;
+  }
+  return { target: { path: match.path, line }, missing: false };
+}

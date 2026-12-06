@@ -14,14 +14,14 @@ import { RepoNotFound } from "@/components/repo-not-found";
 import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
 import { ApiError } from "@/lib/api";
 import { githubPrUrl } from "@/lib/github-urls";
-import { useSetSearchParam } from "@/lib/search-params";
+import { useSetSearchParam, useSetSearchParams } from "@/lib/search-params";
 import { PrDetailHeader } from "../PrDetailHeader";
 import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
 import RunTraceDrawer from "../RunTraceDrawer";
 import { usePrDetailData } from "./usePrDetailData";
-import { findRun } from "./helpers";
+import { findRun, tabUpdates } from "./helpers";
 
 const DEFAULT_TAB = "overview";
 const CONTENT_STYLE: React.CSSProperties = {
@@ -44,6 +44,7 @@ const LOADING_STYLE: React.CSSProperties = {
 export function PrDetailView({ repoId, number }: { repoId: string; number: string }) {
   const search = useSearchParams();
   const setParam = useSetSearchParam();
+  const setParams = useSetSearchParams();
   const { activeRepo } = useActiveRepo();
   const repoNotFound = useRepoNotFound(repoId);
   const data = usePrDetailData(repoId, number);
@@ -51,7 +52,7 @@ export function PrDetailView({ repoId, number }: { repoId: string; number: strin
 
   const tab = search.get("tab") ?? DEFAULT_TAB;
   const traceRunId = search.get("trace");
-  const setTab = (t: string) => setParam("tab", t);
+  const setTab = (t: string) => setParams(tabUpdates(t));
 
   // The real "owner/repo" (null until the repo is loaded) — used to build
   // github.com deep-links for the header and finding file references.

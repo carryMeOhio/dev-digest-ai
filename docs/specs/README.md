@@ -51,6 +51,7 @@ Next free ID = highest `SPEC-NN` below + 1. `SPEC-00` is reserved for the exampl
 |----|-------|--------|--------|------|------------|
 | SPEC-00 | Blast Radius (reference example) | cross-package | implemented | [docs/specs/SPEC-00-example.md](SPEC-00-example.md) | none |
 | SPEC-01 | Project Context | cross-package | implemented | [docs/specs/SPEC-01-project-context.md](SPEC-01-project-context.md) | none |
+| SPEC-02 | PR Brief | cross-package | implemented | [docs/specs/SPEC-02-pr-brief.md](SPEC-02-pr-brief.md) | none |
 
 ## Evaluating spec-creator
 

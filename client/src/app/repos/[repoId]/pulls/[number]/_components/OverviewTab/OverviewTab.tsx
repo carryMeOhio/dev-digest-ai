@@ -2,8 +2,7 @@
 
 import React from "react";
 import { SectionLabel } from "@devdigest/ui";
-import { BlastRadiusCard } from "./_components/BlastRadiusCard";
-import { IntentCard } from "./_components/IntentCard";
+import { BriefCard } from "./_components/BriefCard";
 import { s } from "./styles";
 
 interface OverviewTabProps {
@@ -17,11 +16,8 @@ interface OverviewTabProps {
 export function OverviewTab({ prId, prBody, repoId, repoFullName, headSha }: OverviewTabProps) {
   return (
     <>
-      {/* 2-column grid (1 column on narrow screens): Intent + Blast Radius. */}
-      <div style={s.grid}>
-        <IntentCard prId={prId} />
-        <BlastRadiusCard prId={prId} repoId={repoId} repoFullName={repoFullName} headSha={headSha} />
-      </div>
+      {/* Intent and Blast radius render inside the brief. */}
+      <BriefCard prId={prId} repoId={repoId} repoFullName={repoFullName} headSha={headSha} />
       {prBody && (
         <section>
           <SectionLabel icon="MessageSquare">Description</SectionLabel>

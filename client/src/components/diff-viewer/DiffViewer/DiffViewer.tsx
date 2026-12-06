@@ -10,16 +10,19 @@ import type { PrFile } from "@/lib/types";
 import { type DiffCommentApi } from "../comments";
 import type { DiffAnnotations } from "../annotations";
 import { s } from "../styles";
-import { FileCard } from "../FileCard";
+import { FileCard, type FileTarget } from "../FileCard";
 
 export function DiffViewer({
   files,
   commenting,
   annotations,
+  focus,
 }: {
   files: PrFile[];
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotations;
+  /** Deep-link target: the matching file expands, scrolls and highlights `line`. */
+  focus?: FileTarget | null;
 }) {
   const t = useTranslations("shell");
   if (!files || files.length === 0) {
@@ -28,7 +31,13 @@ export function DiffViewer({
   return (
     <div style={s.list}>
       {files.map((f) => (
-        <FileCard key={f.path} file={f} commenting={commenting} annotations={annotations} />
+        <FileCard
+          key={f.path}
+          file={f}
+          commenting={commenting}
+          annotations={annotations}
+          target={focus && focus.path === f.path ? focus : null}
+        />
       ))}
     </div>
   );

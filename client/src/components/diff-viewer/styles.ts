@@ -42,6 +42,10 @@ export const s = {
     color: "var(--text-muted)",
     textAlign: "center",
   } satisfies CSSProperties,
+  highlightRow: {
+    background: "var(--accent-bg)",
+    boxShadow: "inset 3px 0 0 var(--accent-text)",
+  } satisfies CSSProperties,
   hunk: {
     fontSize: 12,
     lineHeight: "20px",
