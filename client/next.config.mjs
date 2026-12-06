@@ -35,6 +35,15 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_API_BASE: API_BASE,
   },
+  // The shared contracts barrel (src/vendor/shared) uses NodeNext-style `./x.js`
+  // specifiers that point at `.ts` sources; teach webpack to resolve them.
+  webpack(config) {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      ".js": [".ts", ".tsx", ".js"],
+    };
+    return config;
+  },
   async headers() {
     return [
       {
