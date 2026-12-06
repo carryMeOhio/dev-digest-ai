@@ -89,6 +89,19 @@ export const RunStats = z.object({
 });
 export type RunStats = z.infer<typeof RunStats>;
 
+/** One attached project-context doc as resolved for a run. */
+export const ContextDocApplied = z.object({
+  path: z.string(),
+  source: z.enum(['agent', 'skill']),
+  skill_name: z.string().nullish(),
+  tokens: z.number().int().nullable(),
+  status: z.enum(['included', 'skipped']),
+  reason: z
+    .enum(['budget', 'missing', 'unreadable', 'too_large', 'outside_clone', 'repo_unavailable'])
+    .nullish(),
+});
+export type ContextDocApplied = z.infer<typeof ContextDocApplied>;
+
 /** The single-document trace stored in `run_traces.trace`. */
 export const RunTrace = z.object({
   config: z.object({
@@ -108,6 +121,8 @@ export const RunTrace = z.object({
   /** Skills applied, in prompt order. `.default([])` keeps traces persisted
       before the skills feature parseable — do not make this required. */
   skills_applied: z.array(SkillApplied).default([]),
+  /** Project-context docs resolved for the run. `.default([])` for old traces. */
+  context_docs: z.array(ContextDocApplied).default([]),
   log: z.array(RunLogLine),
 });
 export type RunTrace = z.infer<typeof RunTrace>;

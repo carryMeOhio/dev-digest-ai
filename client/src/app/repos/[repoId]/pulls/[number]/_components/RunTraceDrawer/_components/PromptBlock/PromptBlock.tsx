@@ -20,6 +20,21 @@ const miniBtnStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
+const toggleBtnStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  flex: 1,
+  minWidth: 0,
+  padding: 0,
+  border: "none",
+  background: "transparent",
+  color: "inherit",
+  font: "inherit",
+  textAlign: "left",
+  cursor: "pointer",
+};
+
 export function PromptBlock({
   label,
   text,
@@ -43,21 +58,32 @@ export function PromptBlock({
   };
   return (
     <div style={s.promptRow}>
-      <div onClick={() => setOpen((o) => !o)} style={s.promptHead}>
-        <span style={s.promptDot(color)} />
-        <span style={s.promptLabel}>{label}</span>
-        {badge && (
-          <span className="tnum" style={{ fontSize: 11, color: "var(--text-muted)" }}>
-            {badge}
+      <div style={s.promptHead}>
+        {/* The header's expand control is a real button so it is keyboard
+            reachable and announces its state (NFR-8). */}
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          style={toggleBtnStyle}
+        >
+          <span style={s.promptDot(color)} />
+          <span style={s.promptLabel}>{label}</span>
+          {badge && (
+            <span className="tnum" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+              {badge}
+            </span>
+          )}
+          <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--text-muted)" }}>
+            {open ? t("trace.collapse") : t("trace.expand")}
           </span>
-        )}
-        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+        </button>
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button
             type="button"
             title={t("trace.prompt.copy")}
             aria-label={t("trace.prompt.copy")}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={() => {
               copy();
             }}
             style={miniBtnStyle}
@@ -68,17 +94,13 @@ export function PromptBlock({
             type="button"
             title={t("trace.prompt.fullscreen")}
             aria-label={t("trace.prompt.fullscreen")}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={() => {
               setFull(true);
             }}
             style={miniBtnStyle}
           >
             <Icon.ExternalLink size={12} />
           </button>
-          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-            {open ? t("trace.collapse") : t("trace.expand")}
-          </span>
         </span>
       </div>
       {open && (

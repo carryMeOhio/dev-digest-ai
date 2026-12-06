@@ -28,6 +28,10 @@
     "liveNote": "Prices are pulled live from OpenRouter — USD per 1M input/output tokens.",
     "noKeyNote": "Add an OpenRouter API key under API Keys to load the model list and prices.",
     "intentLayer": "Intent layer",
+    "contextBudget": "Project-context token budget",
+    "contextBudgetHint": "Maximum tokens of attached project-context docs sent with each prompt. In map-reduce runs the budget applies to every per-file prompt, so the total repeats per file.",
+    "contextBudgetInvalid": "Enter a whole number from 1 to 200000.",
+    "contextBudgetRejected": "The server rejected this value.",
     "intentLayerHint": "Derive each PR's intent before a review and give it to the reviewers as a hint. Turn off to skip the extra model call."
   },
   "workspace": {

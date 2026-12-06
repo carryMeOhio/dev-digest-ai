@@ -1,0 +1,43 @@
+import type { CSSProperties } from "react";
+
+/** Co-located styles for ProjectContextView. */
+export const s = {
+  page: { padding: "24px 32px 44px", maxWidth: 1200, margin: "0 auto" } satisfies CSSProperties,
+  header: { display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 20 } satisfies CSSProperties,
+  headerText: { flex: 1 } satisfies CSSProperties,
+  h1: { fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" } satisfies CSSProperties,
+  subtitle: { fontSize: 14, color: "var(--text-secondary)", marginTop: 4 } satisfies CSSProperties,
+  split: { display: "grid", gridTemplateColumns: "minmax(280px, 380px) 1fr", gap: 16, alignItems: "start" } satisfies CSSProperties,
+  list: { display: "flex", flexDirection: "column", gap: 4 } satisfies CSSProperties,
+  row: (selected: boolean): CSSProperties => ({
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    textAlign: "left",
+    padding: "8px 10px",
+    borderRadius: 8,
+    border: `1px solid ${selected ? "var(--accent)" : "var(--border)"}`,
+    background: selected ? "var(--bg-hover)" : "var(--bg-surface)",
+    color: "var(--text-primary)",
+    cursor: "pointer",
+  }),
+  rowText: { flex: 1, minWidth: 0 } satisfies CSSProperties,
+  name: { fontSize: 13, fontWeight: 600, wordBreak: "break-all" } satisfies CSSProperties,
+  dir: { fontSize: 11, color: "var(--text-muted)", wordBreak: "break-all" } satisfies CSSProperties,
+  meta: { fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap" } satisfies CSSProperties,
+  notice: {
+    padding: "10px 14px",
+    borderRadius: 8,
+    border: "1px solid var(--border)",
+    background: "var(--bg-surface)",
+    color: "var(--text-secondary)",
+    fontSize: 13,
+    marginBottom: 12,
+  } satisfies CSSProperties,
+  footer: { fontSize: 12, color: "var(--text-muted)", marginTop: 12 } satisfies CSSProperties,
+  previewHeaderRow: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 } satisfies CSSProperties,
+  path: { fontSize: 14, fontWeight: 600, wordBreak: "break-all" } satisfies CSSProperties,
+  spacer: { flex: 1 } satisfies CSSProperties,
+  usedBy: { fontSize: 12, color: "var(--text-secondary)" } satisfies CSSProperties,
+} as const;

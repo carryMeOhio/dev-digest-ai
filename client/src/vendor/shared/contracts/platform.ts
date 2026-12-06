@@ -94,6 +94,8 @@ export const SettingsKnown = z.object({
   intent_layer_enabled: z.boolean().default(true),
   /** Per-feature model overrides (provider+model), keyed by FeatureModelId. */
   feature_models: z.record(FeatureModelId, FeatureModelChoice).default({}),
+  /** Token budget for attached project-context docs per review run. */
+  project_context_budget: z.number().int().positive().max(200_000).default(8000),
 });
 export type SettingsKnown = z.infer<typeof SettingsKnown>;
 
@@ -292,6 +294,87 @@ export const IndexStatus = z.object({
   chunks_indexed: z.number().int().nullish(),
 });
 export type IndexStatus = z.infer<typeof IndexStatus>;
+
+// ---- Project Context (attachable repo Markdown docs) ----
+export const DEFAULT_PROJECT_CONTEXT_BUDGET = 8000;
+export const MAX_PROJECT_CONTEXT_BUDGET = 200_000;
+
+/** Repo-relative doc path. Rejects absolute paths, `..` segments, backslashes and NUL. */
+export const ContextDocPath = z
+  .string()
+  .min(1)
+  .max(1024)
+  .refine(
+    (p) =>
+      !p.startsWith('/') &&
+      !p.includes('\\') &&
+      !p.includes('\0') &&
+      !p.split('/').some((seg) => seg === '..'),
+    { message: 'invalid doc path' },
+  );
+export type ContextDocPath = z.infer<typeof ContextDocPath>;
+
+export const ContextDocCategory = z.enum(['specs', 'insights', 'docs', 'other']);
+export type ContextDocCategory = z.infer<typeof ContextDocCategory>;
+
+export const ContextDocStatus = z.enum(['ok', 'too_large', 'unreadable']);
+export type ContextDocStatus = z.infer<typeof ContextDocStatus>;
+
+export const ContextDoc = z.object({
+  path: z.string(),
+  name: z.string(),
+  dir: z.string(),
+  category: ContextDocCategory,
+  size: z.number().int(),
+  status: ContextDocStatus,
+  tokens: z.number().int().nullable(),
+  used_by: z.number().int(),
+});
+export type ContextDoc = z.infer<typeof ContextDoc>;
+
+export const ContextDocList = z.object({
+  status: z.enum(['ok', 'not_cloned']),
+  docs: z.array(ContextDoc),
+  truncated: z.boolean(),
+  scanned_at: z.string().nullable(),
+  heading_tokens: z.number().int(),
+  cap: z.number().int(),
+});
+export type ContextDocList = z.infer<typeof ContextDocList>;
+
+export const ContextDocContent = z.object({
+  path: z.string(),
+  content: z.string(),
+  attached_agent_ids: z.array(z.string()),
+  attached_skill_ids: z.array(z.string()),
+});
+export type ContextDocContent = z.infer<typeof ContextDocContent>;
+
+export const ContextDocQuery = z.object({ path: ContextDocPath });
+export type ContextDocQuery = z.infer<typeof ContextDocQuery>;
+
+export const ContextInheritedDoc = z.object({
+  path: z.string(),
+  skill_id: z.string(),
+  skill_name: z.string(),
+});
+export type ContextInheritedDoc = z.infer<typeof ContextInheritedDoc>;
+
+export const ContextAttachments = z.object({
+  repo_id: z.string(),
+  paths: z.array(z.string()),
+  /** Docs reached through the agent's skills. Always `[]` for skills. */
+  inherited: z.array(ContextInheritedDoc),
+});
+export type ContextAttachments = z.infer<typeof ContextAttachments>;
+
+export const ContextAttachmentsUpdate = z
+  .object({ paths: z.array(ContextDocPath).max(2000) })
+  .refine((v) => new Set(v.paths).size === v.paths.length, {
+    message: 'duplicate paths',
+    path: ['paths'],
+  });
+export type ContextAttachmentsUpdate = z.infer<typeof ContextAttachmentsUpdate>;
 
 // ---- Run request (review trigger; owned by A2, contract lives here) ----
 export const RunRequest = z.object({

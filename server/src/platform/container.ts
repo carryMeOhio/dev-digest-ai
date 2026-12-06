@@ -29,6 +29,7 @@ import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
+import { ContextScanCache } from '../modules/context/scan-cache.js';
 
 /**
  * DI container. One per app instance. Holds config, db, the JobRunner,
@@ -51,6 +52,8 @@ export interface ContainerOverrides {
   /** repo-intel T3 adapters — only the indexer pipeline reads these. */
   depgraph?: DepGraph;
   tokenizer?: Tokenizer;
+  /** Project-context scan snapshot cache (tests may inject a fresh one). */
+  contextScanCache?: ContextScanCache;
 }
 
 export class Container {
@@ -75,6 +78,7 @@ export class Container {
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
+  private _contextScanCache?: ContextScanCache;
   private _priceBook?: PriceBook;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
@@ -131,6 +135,13 @@ export class Container {
     if (this.overrides.tokenizer) return this.overrides.tokenizer;
     this._tokenizer ??= new TiktokenTokenizer();
     return this._tokenizer;
+  }
+
+  /** Per-repo project-context scan snapshots + token counts by blob sha. */
+  get contextScanCache(): ContextScanCache {
+    if (this.overrides.contextScanCache) return this.overrides.contextScanCache;
+    this._contextScanCache ??= new ContextScanCache();
+    return this._contextScanCache;
   }
 
   /**

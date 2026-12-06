@@ -1,24 +1,80 @@
 {
   "title": "Project Context",
-  "chunks": "{count} chunks",
-  "reindex": "Re-index",
-  "indexing": "Indexing…",
-  "resync": "Resync",
-  "resyncing": "Resyncing…",
-  "indexStatus": "Index status: {status}",
-  "loadError": "Couldn’t load specs",
-  "kb": "{kb}kb",
-  "empty": {
-    "title": "No spec files yet",
-    "body": "Drop your PRDs, tech specs, and acceptance criteria under .devdigest/specs/. Every agent and the PR brief read them as grounding context."
+  "crumbLab": "Workspace",
+  "subtitle": "Markdown files tracked in {repo}. Attach them to agents and skills; attached docs are sent to every review as untrusted context.",
+  "repoFallback": "this repository",
+  "loadError": "Couldn’t load project context",
+  "refresh": "Refresh",
+  "refreshing": "Refreshing…",
+  "footer": "{count} docs · scanned {when}",
+  "notCloned": {
+    "title": "Repository not cloned",
+    "body": "Project Context reads Markdown files from the local clone. Sync the repository first, then refresh."
   },
-  "mode": {
-    "preview": "preview",
-    "edit": "edit"
+  "empty": {
+    "title": "No Markdown files found",
+    "body": "Every tracked .md file in the repository is listed here, anywhere in the tree, except inside node_modules, dist, build, vendor, .git, .next, coverage and out directories."
+  },
+  "truncated": "Showing the first {cap} docs only. Narrow the repository’s tracked Markdown to see the rest.",
+  "selectPrompt": "Select a document to preview it.",
+  "list": {
+    "label": "Documents",
+    "tokens": "≈ {tokens} tokens"
+  },
+  "usedBy": "Used by {count, plural, one {# agent} other {# agents}}",
+  "attachTo": "Attach to…",
+  "attachMenu": {
+    "label": "Attach {path} to",
+    "agents": "Agents",
+    "skills": "Skills",
+    "none": "None yet",
+    "error": "Couldn’t update attachments"
+  },
+  "badge": {
+    "tooLarge": "too large",
+    "unreadable": "unreadable",
+    "missing": "missing",
+    "skipped": "would be skipped"
+  },
+  "notice": {
+    "tooLarge": "This file is too large to be used as project context, so it can’t be previewed or attached.",
+    "unreadable": "This file isn’t valid UTF-8 text, so it can’t be previewed or attached."
+  },
+  "category": {
+    "specs": "specs",
+    "insights": "insights",
+    "docs": "docs",
+    "other": "other"
+  },
+  "preview": {
+    "loading": "Loading preview…",
+    "error": "Couldn’t load this document",
+    "close": "Close preview"
   },
   "editor": {
-    "loadError": "Couldn’t load spec",
-    "save": "Save",
-    "saving": "Saving…"
+    "filterPlaceholder": "Filter documents",
+    "attachedXofY": "{attached} of {total} attached",
+    "attachedN": "{attached} attached",
+    "tokens": "≈ {tokens} tokens",
+    "overBudget": "≈ {total} tokens exceeds the {budget} token budget. Docs further down the list will be skipped.",
+    "orderHint": "The order here is the order the documents appear in the prompt.",
+    "inheritedTitle": "Inherited from skills",
+    "viaSkill": "via {skill}",
+    "preview": "Preview {path}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "saveError": "Couldn’t save attachments. The previous list was restored.",
+    "noDocs": "No Markdown files to attach.",
+    "noMatches": "No documents match the filter.",
+    "noRepo": "Select a repository to attach project context.",
+    "notCloned": "This repository isn’t cloned yet, so there are no documents to attach. Sync it first."
+  },
+  "tab": {
+    "agentNote": "Injected as an untrusted block (## Project context) into every run.",
+    "skillNote": "Any agent using this skill inherits these documents.",
+    "skillTitle": "Project context to use",
+    "serializesAs": "Serializes as",
+    "serializesEmpty": "(no documents attached)"
   }
 }

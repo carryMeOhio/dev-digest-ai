@@ -18,6 +18,7 @@ Reusable AI skills that provide specialized knowledge and workflows. Canonical l
 | [security](security/SKILL.md) | Full-stack | OWASP Top 10:2025, auth, injection, uploads, secrets |
 | [mermaid-diagram](mermaid-diagram/SKILL.md) | Shared | Mermaid diagrams in markdown (flowcharts, sequence, ERD, …) |
 | [execute-plan](execute-plan/SKILL.md) | Workflow | Main-thread playbook for `/execute-plan <plan path>`: implementer per wave (parallel where disjoint), Gate 1 (architecture-reviewer ∥ plan-verifier completeness), capped fix rounds, test-writer, Gate 2 (plan-verifier final, the only full-suite run), doc-writer |
+| [workflow-retro](workflow-retro/SKILL.md) | Workflow | Retrospective of a multi-agent run: a collector script reads the session logs for tokens, $ estimate, agent order and parallelism, errors and redundant reads; the report adds observations and suggested improvements; writes to `docs/plans/PLAN-NN/reports/retro.md` or `docs/retros/` plus a trend ledger. Last step of `/execute-plan` |
 | [pr-self-review](pr-self-review/SKILL.md) | Workflow | Pre-PR router: buckets diff by package, dispatches to the right domain skills, blocks `gh pr create` on CRITICAL findings |
 
 ## Agents

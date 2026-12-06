@@ -59,3 +59,13 @@ export const conventionKeys = {
   all: ["conventions"] as const,
   list: (repoId: Id) => ["conventions", repoId] as const,
 };
+
+export const contextKeys = {
+  /** The repo's attachable Markdown docs (list + used_by counts). */
+  docs: (repoId: Id) => ["context-docs", repoId] as const,
+  content: (repoId: Id, path: Id) => ["context-doc", repoId, path] as const,
+  /** Prefix for every doc's content in one repo. */
+  contentAll: (repoId: Id) => ["context-doc", repoId] as const,
+  agent: (agentId: Id, repoId: Id) => ["agent-context", agentId, repoId] as const,
+  skill: (skillId: Id, repoId: Id) => ["skill-context", skillId, repoId] as const,
+};

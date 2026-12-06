@@ -1,4 +1,5 @@
 import type {
+  ContextDocApplied,
   MemoryPulled,
   PromptAssembly,
   RunLogLine,
@@ -34,6 +35,8 @@ export interface BuildTraceInput {
   specsRead: string[];
   /** Skills that reached the prompt, in prompt order. Omit when none did. */
   skillsApplied?: SkillApplied[];
+  /** Project-context docs resolved for the run. Omit when none. */
+  contextDocs?: ContextDocApplied[];
   log: RunLogLine[];
 }
 
@@ -54,6 +57,7 @@ export function buildRunTrace(input: BuildTraceInput): RunTrace {
     memory_pulled: input.memoryPulled,
     specs_read: input.specsRead,
     skills_applied: input.skillsApplied ?? [],
+    context_docs: input.contextDocs ?? [],
     log: input.log,
   };
   // Validate so a malformed trace fails loudly at write-time, not read-time.

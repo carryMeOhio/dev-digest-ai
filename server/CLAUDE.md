@@ -54,6 +54,7 @@ Each module is a self-contained Fastify plugin: `routes.ts` → `service.ts` →
 | `intent` | `/pulls/:id/intent`, `/pulls/:id/intent/refresh` | Derive, cache (input hash) and serve a PR's intent (scope, risk areas, confidence); `ensureIntent` feeds the review prompt's intent slot; gated by `intent_layer_enabled` |
 | `blast-radius` | `/pulls/:id/blast-radius` | Map `repoIntel.getBlastRadius` for a PR's changed files into the `BlastRadiusResponse` contract (callers per symbol, endpoints, crons, degraded/truncated flags); read by the PR Overview card and the MCP `get_blast_radius` tool |
 | `smart-diff` | `/pulls/:id/smart-diff` | Classify a PR's files into core/tests/wiring/docs/boilerplate roles, order them, and flag oversized PRs |
+| `context` | `/repos/:id/context/*`, `/agents/:id/context/:repoId`, `/skills/:id/context/:repoId` | List a repo's tracked Markdown docs, store ordered agent/skill attachments, and resolve them at run time into the untrusted, budgeted `## Project context` prompt section (no LLM calls); see `docs/features/project-context.md` |
 
 ## Review execution (`modules/reviews/run-executor.ts`)
 

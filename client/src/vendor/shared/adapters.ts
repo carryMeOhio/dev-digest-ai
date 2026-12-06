@@ -191,6 +191,16 @@ export interface GitClient {
   blame(repo: RepoRef, path: string): Promise<BlameLine[]>;
   log(repo: RepoRef, path?: string): Promise<GitCommit[]>;
   readFile(repo: RepoRef, path: string): Promise<string>;
+  /**
+   * Raw bytes of a file in the working tree (same containment as `readFile`).
+   * Lets callers decode strictly instead of the lossy utf8 decode in `readFile`.
+   */
+  readFileBytes(repo: RepoRef, path: string): Promise<Uint8Array>;
+  /**
+   * Tracked files (`git ls-files -s`) with working-tree size and blob sha.
+   * `null` means there is no clone for this repo.
+   */
+  listTrackedFiles(repo: RepoRef): Promise<{ path: string; size: number; sha: string }[] | null>;
   clonePathFor(repo: RepoRef): string;
 }
 

@@ -1,6 +1,6 @@
 import { simpleGit, type SimpleGit } from 'simple-git';
 import { join, resolve, sep } from 'node:path';
-import { mkdir, readFile, access, rm, realpath } from 'node:fs/promises';
+import { mkdir, readFile, access, rm, realpath, lstat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import type {
   GitClient,
@@ -264,15 +264,47 @@ export class SimpleGitClient implements GitClient {
     }));
   }
 
-  async readFile(repo: RepoRef, path: string): Promise<string> {
+  private async containedTarget(repo: RepoRef, path: string): Promise<string> {
     // S6 — the clone is untrusted: prove the real path (after symlinks) is
     // still inside it before reading.
     const root = await realpath(this.clonePathFor(repo));
     const target = await realpath(resolve(root, path));
     if (!target.startsWith(root + sep)) {
-      throw new Error(`Path escapes the repository checkout: ${path}`);
+      throw Object.assign(new Error(`Path escapes the repository checkout: ${path}`), {
+        code: 'E_PATH_ESCAPE',
+      });
     }
-    return readFile(target, 'utf8');
+    return target;
+  }
+
+  async readFile(repo: RepoRef, path: string): Promise<string> {
+    return readFile(await this.containedTarget(repo, path), 'utf8');
+  }
+
+  async readFileBytes(repo: RepoRef, path: string): Promise<Uint8Array> {
+    return new Uint8Array(await readFile(await this.containedTarget(repo, path)));
+  }
+
+  async listTrackedFiles(
+    repo: RepoRef,
+  ): Promise<{ path: string; size: number; sha: string }[] | null> {
+    const dir = this.clonePathFor(repo);
+    if (!(await this.exists(join(dir, '.git')))) return null;
+    const raw = await this.git(repo).raw(['ls-files', '-s', '-z']);
+    const out: { path: string; size: number; sha: string }[] = [];
+    for (const entry of raw.split('\0')) {
+      if (!entry) continue;
+      const tab = entry.indexOf('\t');
+      if (tab < 0) continue;
+      const [, sha] = entry.slice(0, tab).split(' ');
+      const path = entry.slice(tab + 1);
+      const size = await lstat(join(dir, path)).then(
+        (st) => st.size,
+        () => 0,
+      );
+      out.push({ path, size, sha: sha ?? '' });
+    }
+    return out;
   }
 }
 

@@ -1,5 +1,6 @@
 import type { Container } from '../../platform/container.js';
 import type {
+  ContextDocApplied,
   Provider,
   Review,
   RunTrace,
@@ -14,6 +15,8 @@ import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './reposit
 import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
+import { resolveProjectContext } from '../context/run-context.js';
+import type { ProjectContextDoc } from '../../platform/prompt.js';
 import { IntentService } from '../intent/service.js';
 import { renderIntentForPrompt } from '../intent/prompt.js';
 
@@ -214,6 +217,19 @@ export class ReviewRunExecutor {
         runLog,
       );
 
+      // ---- Project context: attached docs (best-effort, never fails the run) --
+      let contextDocs: ProjectContextDoc[] = [];
+      let contextApplied: ContextDocApplied[] = [];
+      try {
+        const pc = await resolveProjectContext(this.container, { workspaceId, repo, agent, runLog });
+        contextDocs = pc.docs;
+        contextApplied = pc.applied;
+      } catch (err) {
+        runLog.info(
+          `project context: could not load attachments (${(err as Error).message}) — continuing without project context`,
+        );
+      }
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -233,6 +249,8 @@ export class ReviewRunExecutor {
         ...(skillBlocks.length > 0 ? { skills: skillBlocks } : {}),
         // T1.3 — pass the callers digest only when we built one. assemblePrompt
         // omits the section when this is empty/undefined.
+        // Attached project docs; omitted when none were included (byte-identical prompt).
+        ...(contextDocs.length > 0 ? { specs: contextDocs } : {}),
         ...(callersDigest ? { callers: callersDigest } : {}),
         // T3 — repo skeleton, same omit-when-empty contract.
         ...(repoMap ? { repoMap } : {}),
@@ -318,8 +336,9 @@ export class ReviewRunExecutor {
         })),
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: contextApplied.filter((a) => a.status === 'included').map((a) => a.path),
         skills_applied: skillsApplied,
+        context_docs: contextApplied,
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -531,6 +550,7 @@ export class ReviewRunExecutor {
       // A failed run may not have reached skill resolution; the empty list is
       // honest here rather than a guess at what would have been attached.
       skills_applied: [],
+      context_docs: [],
       log: this.container.runBus.buffer(runId).map((e) => ({ t: e.t, kind: e.kind, msg: e.msg })),
     };
   }

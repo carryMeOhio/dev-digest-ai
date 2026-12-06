@@ -99,6 +99,13 @@
       "when": 1795956228877,
       "tag": "0013_sloppy_zarek",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796557554572,
+      "tag": "0014_broken_scorpion",
+      "breakpoints": true
     }
   ]
 }
