@@ -5,7 +5,7 @@ import { renderProjectContextDoc, type ProjectContextDoc } from '../../platform/
 import { ContextRepository } from './repository.js';
 import { ProjectContextService } from './service.js';
 import { MAX_DOC_BYTES } from './constants.js';
-import { decodeStrictUtf8, isEligibleDocPath } from './helpers.js';
+import { comparePaths, decodeStrictUtf8, isEligibleDocPath } from './helpers.js';
 
 export interface ResolvedProjectContext {
   docs: ProjectContextDoc[];
@@ -16,6 +16,9 @@ export interface ResolvedProjectContext {
 type Entry = { path: string; source: 'agent' | 'skill'; skillName: string | null };
 
 const EMPTY: ResolvedProjectContext = { docs: [], applied: [], tokens: 0 };
+
+/** The slice of a logger the resolvers need (RunLogger satisfies it). */
+export type ContextLog = { info(msg: string, data?: unknown): void };
 
 /**
  * Resolve the docs attached to this agent (directly or via enabled skills) for
@@ -59,6 +62,40 @@ export async function resolveProjectContext(
     return EMPTY;
   }
 
+  return applyContextBudget(container, workspaceId, repo, entries, runLog);
+}
+
+/**
+ * Repo-level resolve for non-agent callers (the PR brief): the union of docs
+ * attached to any workspace agent (directly or via enabled skills) for this repo,
+ * in path order, under the same budget rules.
+ */
+export async function resolveRepoProjectContext(
+  container: Container,
+  input: {
+    workspaceId: string;
+    repo: { id: string; owner: string; name: string };
+    log: ContextLog;
+  },
+): Promise<ResolvedProjectContext> {
+  const { workspaceId, repo, log } = input;
+  const counts = await new ContextRepository(container.db).usedByCounts(workspaceId, repo.id);
+  const paths = [...counts.keys()].sort(comparePaths);
+  if (paths.length === 0) {
+    log.info('project context: none attached');
+    return EMPTY;
+  }
+  const entries: Entry[] = paths.map((path) => ({ path, source: 'agent', skillName: null }));
+  return applyContextBudget(container, workspaceId, repo, entries, log);
+}
+
+async function applyContextBudget(
+  container: Container,
+  workspaceId: string,
+  repo: { id: string; owner: string; name: string },
+  entries: Entry[],
+  runLog: ContextLog,
+): Promise<ResolvedProjectContext> {
   const budget = await new ProjectContextService(container).getBudget(workspaceId);
   const ref: RepoRef = { owner: repo.owner, name: repo.name };
 

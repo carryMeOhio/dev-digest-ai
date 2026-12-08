@@ -10,6 +10,7 @@ import {
   lineSeverity,
   parseOrder,
   smartFileByPath,
+  resolveDeepLink,
 } from "./helpers";
 import { mkFile, mkFinding, PATCH } from "./fixtures.test-data";
 
@@ -209,6 +210,30 @@ describe("groupFiles", () => {
       [mkFile("a.ts")],
     );
     expect(g.flatMap((x) => x.files)).toHaveLength(1);
+  });
+});
+
+describe("resolveDeepLink (AC-47, AC-49, AC-51)", () => {
+  const files = [{ path: "src/config.ts" }, { path: "src/a b#c.ts" }];
+  it("no file param -> no target, nothing missing", () => {
+    expect(resolveDeepLink(files, null, "5")).toEqual({ target: null, missing: false });
+  });
+  it("exact path match with a valid line", () => {
+    expect(resolveDeepLink(files, "src/config.ts", "12")).toEqual({
+      target: { path: "src/config.ts", line: 12 },
+      missing: false,
+    });
+    expect(resolveDeepLink(files, "src/a b#c.ts", null).target?.path).toBe("src/a b#c.ts");
+  });
+  it("rejects malformed lines but keeps the file target", () => {
+    for (const bad of ["0", "-3", "1.5", "abc", "12345678", "", "1e3"]) {
+      expect(resolveDeepLink(files, "src/config.ts", bad).target?.line).toBeNull();
+    }
+  });
+  it("unknown, selector-breaking and traversal values are missing, never throw", () => {
+    for (const bad of ["src/ghost.ts", 'x"] , [data-x="', "../etc/passwd", "src/config.ts/", "SRC/CONFIG.TS"]) {
+      expect(resolveDeepLink(files, bad, "1")).toEqual({ target: null, missing: true });
+    }
   });
 });
 

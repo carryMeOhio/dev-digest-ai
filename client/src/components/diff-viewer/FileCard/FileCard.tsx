@@ -31,20 +31,55 @@ function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): Commen
   return out;
 }
 
+export interface FileTarget {
+  path: string;
+  line: number | null;
+  nonce?: string;
+}
+
+/** jsdom has no matchMedia; treat a missing one as "reduced motion". */
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function FileCard({
   file,
   commenting,
   annotations,
+  target,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotations;
+  /** Deep-link target for this file (set by DiffViewer when the path matches). */
+  target?: FileTarget | null;
 }) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
     (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
+  const headerRef = React.useRef<HTMLDivElement>(null);
+
+  // Deep link: open the card, then scroll the header into view and focus it.
+  const targetPath = target?.path;
+  const targetLine = target?.line;
+  const targetNonce = target?.nonce;
+  React.useEffect(() => {
+    if (targetPath) setOpen(true);
+  }, [targetPath, targetLine, targetNonce]);
+  React.useEffect(() => {
+    if (!targetPath || !open) return;
+    const el = headerRef.current;
+    if (!el) return;
+    el.scrollIntoView?.({
+      block: "start",
+      ...(prefersReducedMotion() ? {} : { behavior: "smooth" as const }),
+    });
+    el.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetPath, targetLine, targetNonce, open]);
 
   // Group this file's comments into threads, then split into ones we can anchor
   // to a rendered line vs. "outdated" (GitHub dropped the line / it's not here).
@@ -63,7 +98,7 @@ export function FileCard({
 
   return (
     <div style={s.fileCard}>
-      <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
+      <div ref={headerRef} tabIndex={-1} onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
         <span className="mono" style={s.filePath}>
@@ -97,6 +132,12 @@ export function FileCard({
                 threads={threadsForLine(ln, matched)}
                 commenting={commenting}
                 annotations={annotations}
+                highlighted={
+                  target?.line != null &&
+                  ln.kind !== "del" &&
+                  ln.kind !== "hunk" &&
+                  ln.newNo === target.line
+                }
               />
             ))
           )}

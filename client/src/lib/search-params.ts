@@ -14,6 +14,19 @@ export function withSearchParam(current: string, key: string, value: string | nu
   return sp.toString();
 }
 
+/** Return `current` query string with several keys set (or removed when null) at once. */
+export function withSearchParams(
+  current: string,
+  updates: Record<string, string | null>,
+): string {
+  const sp = new URLSearchParams(current);
+  for (const [key, value] of Object.entries(updates)) {
+    if (value == null) sp.delete(key);
+    else sp.set(key, value);
+  }
+  return sp.toString();
+}
+
 /** A stable setter that replaces one search param on the current path (no history entry). */
 export function useSetSearchParam() {
   const search = useSearchParams();
@@ -22,6 +35,20 @@ export function useSetSearchParam() {
   return React.useCallback(
     (key: string, value: string | null) => {
       const qs = withSearchParam(search.toString(), key, value);
+      router.replace(qs ? `${pathname}?${qs}` : pathname);
+    },
+    [search, router, pathname],
+  );
+}
+
+/** A stable setter that replaces several search params in a single navigation. */
+export function useSetSearchParams() {
+  const search = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  return React.useCallback(
+    (updates: Record<string, string | null>) => {
+      const qs = withSearchParams(search.toString(), updates);
       router.replace(qs ? `${pathname}?${qs}` : pathname);
     },
     [search, router, pathname],

@@ -105,6 +105,24 @@ describe("IntentCard", () => {
     expect(mutate).toHaveBeenCalledTimes(1);
   });
 
+  it("hideRiskChips removes the risk-area chips but keeps the rest; default shows them (AC-60)", () => {
+    queryState = { data: REC, isLoading: false };
+    const withProps = (hide?: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <NextIntlClientProvider locale="en" messages={{ brief: messages }}>
+          <IntentCard prId="pr1" hideRiskChips={hide} />
+        </NextIntlClientProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(withProps());
+    expect(screen.getByText("New dependency: ioredis")).toBeInTheDocument();
+    rerender(withProps(true));
+    expect(screen.queryByText("New dependency: ioredis")).not.toBeInTheDocument();
+    expect(screen.queryByText("Auth surface touched")).not.toBeInTheDocument();
+    expect(screen.getByText("Add middleware for rate limiting")).toBeInTheDocument();
+    expect(screen.getByText("High confidence")).toBeInTheDocument();
+  });
+
   it("renders skeletons while loading", () => {
     queryState = { data: undefined, isLoading: true };
     const { container } = renderCard();

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BlastRadiusResponse } from '@devdigest/shared';
-import { toBlastRadiusResponse } from '../src/modules/blast-radius/map.js';
+import { toBlastRadiusResponse } from '../src/platform/blast-radius-map.js';
 import type { BlastResult } from '../src/modules/repo-intel/types.js';
 
 const base: BlastResult = {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { FindingRecord, PrMeta, ReviewRecord } from "@devdigest/shared";
-import { collectFindings, findRun, resolvePrId, selectLethalTrifecta } from "./helpers";
+import { collectFindings, findRun, resolvePrId, selectLethalTrifecta, tabUpdates } from "./helpers";
 
 const finding = (id: string, kind?: string) => ({ id, kind }) as unknown as FindingRecord;
 const review = (run_id: string, findings: FindingRecord[]) =>
@@ -43,4 +43,18 @@ describe("findRun", () => {
     expect(findRun(runs, null)).toBeUndefined();
     expect(findRun(runs, "zz")).toBeUndefined();
   });
+});
+
+describe("tabUpdates", () => {
+  it("keeps file/line untouched when switching to the diff tab", () => {
+    expect(tabUpdates("diff")).toEqual({ tab: "diff" });
+    expect(Object.keys(tabUpdates("diff"))).toEqual(["tab"]);
+  });
+
+  it.each(["overview", "findings", "anything-else"])(
+    "clears file and line when leaving Files changed for %s",
+    (tab) => {
+      expect(tabUpdates(tab)).toEqual({ tab, file: null, line: null });
+    },
+  );
 });

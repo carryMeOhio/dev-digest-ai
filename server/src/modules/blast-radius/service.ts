@@ -2,7 +2,7 @@ import type { BlastRadiusResponse } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
 import { NotFoundError } from '../../platform/errors.js';
 import { MAX_CALLERS_PER_SYMBOL } from '../repo-intel/constants.js';
-import { toBlastRadiusResponse } from './map.js';
+import { toBlastRadiusResponse } from '../../platform/blast-radius-map.js';
 import { BlastRadiusRepository } from './repository.js';
 import type { BlastStore } from './types.js';
 

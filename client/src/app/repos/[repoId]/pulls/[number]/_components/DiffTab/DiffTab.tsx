@@ -10,7 +10,13 @@ import { useSetSearchParam } from "@/lib/search-params";
 import { notify } from "@/lib/toast";
 import type { FindingRecord, PrFile } from "@devdigest/shared";
 import { ORDER_PARAM, ORIGINAL_ORDER } from "./constants";
-import { fileHasOpenFindings, isOpenFinding, lineSeverity, parseOrder } from "./helpers";
+import {
+  fileHasOpenFindings,
+  isOpenFinding,
+  lineSeverity,
+  parseOrder,
+  resolveDeepLink,
+} from "./helpers";
 import type { DiffOrder } from "./types";
 import { useDiffTabData } from "./useDiffTabData";
 import { FileFindings } from "./_components/FileFindings";
@@ -47,11 +53,20 @@ export function DiffTab({
   canComment,
 }: DiffTabProps) {
   const t = useTranslations("prReview");
+  const tb = useTranslations("brief");
   const search = useSearchParams();
   const setParam = useSetSearchParam();
   const order = parseOrder(search.get(ORDER_PARAM));
   const setOrder = (next: DiffOrder) =>
     setParam(ORDER_PARAM, next === "original" ? ORIGINAL_ORDER : null);
+
+  const fileParam = search.get("file");
+  const { target: focus, missing } = React.useMemo(
+    () => resolveDeepLink(files, fileParam, search.get("line")),
+    [files, fileParam, search],
+  );
+  const [dismissedFile, setDismissedFile] = React.useState<string | null>(null);
+  const showNotice = missing && dismissedFile !== fileParam;
 
   const { data: comments } = usePrComments(prId);
   const create = useCreatePrComment(prId);
@@ -165,6 +180,14 @@ export function DiffTab({
         {t("smartDiff.reviewerOrderedDiff")} ·{" "}
         {t("smartDiff.summary", { files: filesCount, additions, deletions })}
       </SectionLabel>
+      {showNotice && (
+        <div role="status" style={s.notice}>
+          <span>{tb("deepLink.notInPr")}</span>
+          <Button kind="ghost" size="sm" onClick={() => setDismissedFile(fileParam)}>
+            {tb("deepLink.dismiss")}
+          </Button>
+        </div>
+      )}
       {showSmart ? (
         <SmartDiffGroups
           groups={data.groups}
@@ -172,9 +195,10 @@ export function DiffTab({
           annotations={annotations}
           commenting={commenting}
           showFindings={showFindings}
+          focus={focus}
         />
       ) : (
-        <DiffViewer files={files} commenting={commenting} annotations={annotations} />
+        <DiffViewer files={files} commenting={commenting} annotations={annotations} focus={focus} />
       )}
     </section>
   );

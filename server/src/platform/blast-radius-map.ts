@@ -1,5 +1,5 @@
 import type { BlastCaller, BlastRadiusResponse, DownstreamImpact } from '@devdigest/shared';
-import type { BlastResult } from '../repo-intel/types.js';
+import type { BlastResult } from '../modules/repo-intel/types.js';
 
 const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 

@@ -23,6 +23,10 @@
     "retry": "Try again",
     "failed": "Couldn't derive the intent"
   },
+  "deepLink": {
+    "notInPr": "File no longer in this PR",
+    "dismiss": "Dismiss"
+  },
   "noRisks": "No notable risks flagged.",
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",
@@ -33,5 +37,31 @@
     "blame": "blame",
     "noHistory": "No history available for this line.",
     "noCommits": "No commits found for this line."
+  },
+  "card": {
+    "title": "PR Brief",
+    "emptyHint": "No brief yet. Generate one for a quick summary, risk areas and where to look first.",
+    "generate": "Generate brief",
+    "generating": "Generating…",
+    "refresh": "Refresh brief",
+    "retry": "Try again",
+    "failed": "Couldn't generate the brief",
+    "loadFailed": "Couldn't load the brief",
+    "reload": "Retry",
+    "outdated": "Outdated: new commits since this brief was generated"
+  },
+  "risks": {
+    "title": "Risk areas",
+    "severity": "{severity} severity",
+    "level": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "showDetails": "Show details: {title}"
+  },
+  "focus": {
+    "title": "Review focus",
+    "empty": "No focus points"
   }
 }

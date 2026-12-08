@@ -6,6 +6,7 @@ const st = {
   agentDocs: [] as string[],
   skillDocs: {} as Record<string, string[]>,
   budget: 8000 as unknown,
+  usedBy: new Map<string, number>(),
   throwOnAgentDocs: false,
 };
 vi.mock('../src/modules/context/repository.js', () => ({
@@ -17,13 +18,16 @@ vi.mock('../src/modules/context/repository.js', () => ({
     async skillDocs(id: string) {
       return st.skillDocs[id] ?? [];
     }
+    async usedByCounts() {
+      return st.usedBy;
+    }
     async budgetSetting() {
       return st.budget;
     }
   },
 }));
 
-const { resolveProjectContext } = await import('../src/modules/context/run-context.js');
+const { resolveProjectContext, resolveRepoProjectContext } = await import('../src/modules/context/run-context.js');
 
 // 1 token per char keeps arithmetic obvious.
 const tokenizer = { count: (t: string) => t.length };
@@ -63,6 +67,7 @@ beforeEach(() => {
   st.skillDocs = {};
   st.budget = 8000;
   st.throwOnAgentDocs = false;
+  st.usedBy = new Map();
 });
 
 // body length so that block tokens = wrapper overhead + body; measure overhead.
@@ -181,5 +186,34 @@ describe('resolveProjectContext', () => {
     const ms = Date.now() - t;
     console.info(`NFR-4 resolve ms=${ms}`);
     expect(ms).toBeLessThan(5000);
+  });
+});
+
+describe('resolveRepoProjectContext (AC-11)', () => {
+  const run = (git: MockGitClient) =>
+    resolveRepoProjectContext(
+      { db: {}, git, tokenizer, contextScanCache: new ContextScanCache() } as any,
+      { workspaceId: 'ws', repo: { id: 'r1', owner: 'acme', name: 'api' }, log: { info: () => undefined } },
+    );
+  const files = { 'a.md': 'A', 'b.md': 'B', 'c.md': 'C' };
+
+  it('returns attached docs in path order, once each; docs absent from usedByCounts are excluded', async () => {
+    st.usedBy = new Map([['b.md', 1], ['a.md', 2]]);
+    const out = await run(new MockGitClient({ files }));
+    expect(out.docs.map((d) => d.path)).toEqual(['a.md', 'b.md']);
+  });
+
+  it('a budget below the second doc keeps only the first and skips the rest', async () => {
+    st.usedBy = new Map([['a.md', 1], ['b.md', 1]]);
+    st.budget = 45;
+    const out = await run(new MockGitClient({ files }));
+    expect(out.docs.map((d) => d.path)).toEqual(['a.md']);
+    expect(out.applied.find((a) => a.path === 'b.md')).toMatchObject({ status: 'skipped', reason: 'budget' });
+  });
+
+  it('no attachments gives an empty result', async () => {
+    const out = await run(new MockGitClient({ files }));
+    expect(out.docs).toEqual([]);
+    expect(out.applied).toEqual([]);
   });
 });

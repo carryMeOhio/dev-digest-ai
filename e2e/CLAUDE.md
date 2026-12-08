@@ -64,7 +64,7 @@ cd e2e && npm install && npm test
 | `06-onboarding` | `/onboarding` → add-repository form renders |
 | `07-settings` | `/settings/api-keys` and `/settings/models` → section titles render |
 | `08-pr-severity-filter` | PR #482 → Agent runs → severity counters filter the run's findings (toggle off restores), ⓘ opens the per-severity modal |
-| `11-pr-overview-blast` | PR #482 Overview tab → Blast radius card title renders (no data assertions) |
+| `11-pr-overview-blast` | PR #482 Overview tab → PR Brief card title (uppercase via CSS) + Generate brief empty state (Blast radius only renders after a brief is generated) |
 
 ## Critical precondition
 

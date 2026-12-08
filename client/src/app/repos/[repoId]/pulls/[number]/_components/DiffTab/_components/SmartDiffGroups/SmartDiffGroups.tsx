@@ -7,7 +7,12 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import type { FindingRecord, SmartDiffRole } from "@devdigest/shared";
-import { DiffViewer, type DiffAnnotations, type DiffCommentApi } from "@/components/diff-viewer";
+import {
+  DiffViewer,
+  type DiffAnnotations,
+  type DiffCommentApi,
+  type FileTarget,
+} from "@/components/diff-viewer";
 import { ROLE_META } from "../../constants";
 import { countFilesWithOpenFindings } from "../../helpers";
 import type { FileGroup } from "../../types";
@@ -20,15 +25,25 @@ export function SmartDiffGroups({
   annotations,
   commenting,
   showFindings = true,
+  focus,
 }: {
   groups: FileGroup[];
   byFile: Map<string, FindingRecord[]>;
   annotations: DiffAnnotations;
   commenting: DiffCommentApi;
   showFindings?: boolean;
+  /** Deep-link target: the group containing it opens automatically. */
+  focus?: FileTarget | null;
 }) {
   const t = useTranslations("prReview");
   const [open, setOpen] = React.useState<Partial<Record<SmartDiffRole, boolean>>>({});
+
+  const focusPath = focus?.path ?? null;
+  React.useEffect(() => {
+    if (!focusPath) return;
+    const g = groups.find((grp) => grp.files.some((f) => f.path === focusPath));
+    if (g) setOpen((o) => (o[g.role] ? o : { ...o, [g.role]: true }));
+  }, [focusPath, focus?.line, groups]);
 
   return (
     <div style={s.list}>
@@ -60,7 +75,12 @@ export function SmartDiffGroups({
             </button>
             {isOpen && (
               <div style={s.body}>
-                <DiffViewer files={g.files} commenting={commenting} annotations={annotations} />
+                <DiffViewer
+                  files={g.files}
+                  commenting={commenting}
+                  annotations={annotations}
+                  focus={focus}
+                />
               </div>
             )}
           </section>
