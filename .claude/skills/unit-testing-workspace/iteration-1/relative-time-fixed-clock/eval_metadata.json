@@ -1,0 +1,13 @@
+{
+  "eval_name": "relative-time-fixed-clock",
+  "prompt": "Write unit tests for relative-time.ts (it's in the current directory, inside the server package). Put them next to it as relative-time.test.ts and make sure they pass with vitest.\nInput files: relative-time.ts",
+  "assertions": [
+    "relative-time.test.ts runs under vitest with at least one test and every test passes.",
+    "relative-time.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+    "In relative-time.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+    "relative-time.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+    "relative-time.test.ts calls vi.useFakeTimers() and vi.setSystemTime(...) with a literal date, so 'now' is the same on every run.",
+    "relative-time.test.ts restores real timers with vi.useRealTimers() in an afterEach (or afterAll) hook.",
+    "relative-time.test.ts never builds inputs or expectations from the real clock: it does not call Date.now() or argument-less new Date()."
+  ]
+}

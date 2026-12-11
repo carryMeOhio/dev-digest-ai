@@ -1,0 +1,14 @@
+{
+  "eval_name": "pr-summary-mock-llm",
+  "prompt": "Add unit tests for pr-summary.ts (current directory, in the server package) as pr-summary.test.ts next to it. It calls the LLM, so the tests must not hit a real model. Run them with vitest and make sure they pass.\nInput files: pr-summary.ts",
+  "assertions": [
+    "pr-summary.test.ts runs under vitest with at least one test and every test passes.",
+    "pr-summary.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+    "In pr-summary.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+    "pr-summary.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+    "pr-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks for the LLM.",
+    "pr-summary.test.ts asserts on the request sent to the LLM (for example via llm.calls: schemaName, messages or the truncated diff).",
+    "pr-summary.test.ts keeps generatedAt deterministic: it pins the clock with vi.setSystemTime, or it asserts generatedAt only by shape (expect.any or a pattern).",
+    "pr-summary.test.ts does not import a real LLM adapter or read an API key."
+  ]
+}

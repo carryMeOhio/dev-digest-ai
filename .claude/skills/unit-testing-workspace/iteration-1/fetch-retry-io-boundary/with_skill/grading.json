@@ -1,0 +1,55 @@
+{
+  "expectations": [
+    {
+      "text": "fetch-retry.test.ts runs under vitest with at least one test and every test passes.",
+      "passed": true,
+      "evidence": "vitest exit 0: 18 passed (18)"
+    },
+    {
+      "text": "fetch-retry.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+      "passed": true,
+      "evidence": "no snapshot matchers"
+    },
+    {
+      "text": "In fetch-retry.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+      "passed": true,
+      "evidence": "35/35 expect statements have a comment above them (100%)"
+    },
+    {
+      "text": "fetch-retry.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+      "passed": true,
+      "evidence": "module under test is imported for real"
+    },
+    {
+      "text": "fetch-retry.test.ts uses fake timers and advances them (advanceTimersByTime(Async) or runAllTimers(Async)) to drive the backoff.",
+      "passed": true,
+      "evidence": "fake timers advanced"
+    },
+    {
+      "text": "fetch-retry.test.ts never waits on real time (no real setTimeout-based sleep promises).",
+      "passed": true,
+      "evidence": "no real sleeps"
+    },
+    {
+      "text": "fetch-retry.test.ts replaces global fetch (vi.stubGlobal or vi.spyOn) and restores it after each test (vi.unstubAllGlobals / vi.restoreAllMocks).",
+      "passed": true,
+      "evidence": "stub=True restore=True"
+    },
+    {
+      "text": "fetch-retry.test.ts sets DEVDIGEST_FETCH_MAX_ATTEMPTS through vi.stubEnv (or saves and restores process.env) and undoes it after each test.",
+      "passed": true,
+      "evidence": "stub=True restore=True"
+    },
+    {
+      "text": "fetch-retry.test.ts checks the exponential backoff (backoffDelay values, or that a retry does not happen before the expected delay).",
+      "passed": true,
+      "evidence": "backoff delays checked"
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "pass_rate": 1.0
+  }
+}

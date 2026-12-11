@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: relative-time-fixed-clock
+expected_outcome: |
+  A hermetic relative-time.test.ts that covers formatRelativeTime (just now, past and future units, invalid input) and isStale, pins the clock to a fixed date, restores real timers after each test, uses no snapshots, explains each assertion with a comment, and passes.
+context:
+  scaffold_script: place-files.sh

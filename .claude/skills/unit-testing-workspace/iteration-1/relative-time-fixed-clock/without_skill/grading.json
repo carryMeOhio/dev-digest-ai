@@ -1,0 +1,45 @@
+{
+  "expectations": [
+    {
+      "text": "relative-time.test.ts runs under vitest with at least one test and every test passes.",
+      "passed": true,
+      "evidence": "vitest exit 0: 41 passed (41)"
+    },
+    {
+      "text": "relative-time.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+      "passed": true,
+      "evidence": "no snapshot matchers"
+    },
+    {
+      "text": "In relative-time.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+      "passed": false,
+      "evidence": "6/25 expect statements have a comment above them (24%)"
+    },
+    {
+      "text": "relative-time.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+      "passed": true,
+      "evidence": "module under test is imported for real"
+    },
+    {
+      "text": "relative-time.test.ts calls vi.useFakeTimers() and vi.setSystemTime(...) with a literal date, so 'now' is the same on every run.",
+      "passed": true,
+      "evidence": "useFakeTimers + setSystemTime(<literal>)"
+    },
+    {
+      "text": "relative-time.test.ts restores real timers with vi.useRealTimers() in an afterEach (or afterAll) hook.",
+      "passed": true,
+      "evidence": "useRealTimers in an after hook"
+    },
+    {
+      "text": "relative-time.test.ts never builds inputs or expectations from the real clock: it does not call Date.now() or argument-less new Date().",
+      "passed": true,
+      "evidence": "no Date.now()/new Date()"
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 1,
+    "total": 7,
+    "pass_rate": 0.86
+  }
+}
