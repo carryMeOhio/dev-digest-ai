@@ -1,0 +1,11 @@
+{
+  "eval_name": "stale-review-fixed-clock",
+  "prompt": "Write unit tests for the `isReviewStale` function\nInput files: stale-review.ts",
+  "assertions": [
+    "stale-review.test.ts runs under vitest with at least one test and every test passes.",
+    "stale-review.test.ts calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTime(...).",
+    "stale-review.test.ts calls vi.useRealTimers() inside an afterEach block.",
+    "stale-review.test.ts does not mock isReviewStale or its module; it imports and runs the real function.",
+    "In stale-review.test.ts, every expect statement is directly preceded by a comment that describes the expected behaviour."
+  ]
+}

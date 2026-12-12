@@ -20,6 +20,7 @@ TEST_FILE = {
     "relative-time-fixed-clock": ("relative-time.test.ts", "relative-time"),
     "pr-summary-mock-llm": ("pr-summary.test.ts", "pr-summary"),
     "fetch-retry-io-boundary": ("fetch-retry.test.ts", "fetch-retry"),
+    "stale-review-fixed-clock": ("stale-review.test.ts", "stale-review"),
 }
 
 
@@ -68,12 +69,18 @@ def check(slug, src, code, ctx):
         c, t = comment_coverage(src)
         ratio = c / t if t else 0
         return t > 0 and ratio >= 0.8, f"{c}/{t} expect statements have a comment above them ({ratio:.0%})"
+    if slug == "comment-before-every-assertion":
+        c, t = comment_coverage(src)
+        return t > 0 and c == t, f"{c}/{t} expect statements have a comment above them"
+    if slug == "restores-timers-after-each":
+        ok = re.search(r"afterEach\([\s\S]{0,300}?useRealTimers\(\)", body)
+        return bool(ok), "useRealTimers in afterEach" if ok else "useRealTimers not found in an afterEach"
     if slug == "unit-not-mocked":
         hit = re.search(r"vi\.(do)?mock\(\s*['\"]\./" + re.escape(mod), body)
         return not hit, "module under test is imported for real" if not hit else f"vi.mock of ./{mod}"
     if slug == "pins-fixed-clock":
         calls = re.findall(r"setSystemTime\(([^;\n]*)", body)
-        literal = re.search(r"['\"`]\d{4}-\d{2}-\d{2}T[\d:.]+Z?['\"`]", body)
+        literal = re.search(r"['\"`]\d{4}-\d{2}-\d{2}|new Date\(\s*\d{4}\s*,", body)
         ok = "useFakeTimers" in body and calls and literal and not any("Date.now" in a for a in calls)
         return bool(ok), "useFakeTimers + setSystemTime(<literal>)" if ok else "no fake timers pinned to a literal date"
     if slug == "restores-real-timers":

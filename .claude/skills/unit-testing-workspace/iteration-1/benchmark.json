@@ -4,11 +4,12 @@
     "skill_path": "<path/to/skill>",
     "executor_model": "<model-name>",
     "analyzer_model": "<model-name>",
-    "timestamp": "2026-12-11T16:12:27Z",
+    "timestamp": "2026-12-11T19:14:30Z",
     "evals_run": [
       "fetch-retry-io-boundary",
       "pr-summary-mock-llm",
-      "relative-time-fixed-clock"
+      "relative-time-fixed-clock",
+      "stale-review-fixed-clock"
     ],
     "runs_per_configuration": 1
   },
@@ -191,6 +192,50 @@
       "notes": []
     },
     {
+      "eval_id": "stale-review-fixed-clock",
+      "eval_name": "stale-review-fixed-clock",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 17.0,
+        "tokens": 52825,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "stale-review.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 8 passed (8)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTime(...).",
+          "passed": true,
+          "evidence": "useFakeTimers + setSystemTime(<literal>)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useRealTimers() inside an afterEach block.",
+          "passed": true,
+          "evidence": "useRealTimers in afterEach"
+        },
+        {
+          "text": "stale-review.test.ts does not mock isReviewStale or its module; it imports and runs the real function.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "In stale-review.test.ts, every expect statement is directly preceded by a comment that describes the expected behaviour.",
+          "passed": true,
+          "evidence": "10/10 expect statements have a comment above them"
+        }
+      ],
+      "notes": []
+    },
+    {
       "eval_id": "fetch-retry-io-boundary",
       "eval_name": "fetch-retry-io-boundary",
       "configuration": "without_skill",
@@ -366,6 +411,50 @@
         }
       ],
       "notes": []
+    },
+    {
+      "eval_id": "stale-review-fixed-clock",
+      "eval_name": "stale-review-fixed-clock",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 12.6,
+        "tokens": 48962,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "stale-review.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 8 passed (8)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTime(...).",
+          "passed": true,
+          "evidence": "useFakeTimers + setSystemTime(<literal>)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useRealTimers() inside an afterEach block.",
+          "passed": true,
+          "evidence": "useRealTimers in afterEach"
+        },
+        {
+          "text": "stale-review.test.ts does not mock isReviewStale or its module; it imports and runs the real function.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "In stale-review.test.ts, every expect statement is directly preceded by a comment that describes the expected behaviour.",
+          "passed": false,
+          "evidence": "0/9 expect statements have a comment above them"
+        }
+      ],
+      "notes": []
     }
   ],
   "run_summary": {
@@ -377,49 +466,50 @@
         "max": 1.0
       },
       "time_seconds": {
-        "mean": 36.6667,
-        "stddev": 4.1789,
-        "min": 32.8,
+        "mean": 31.75,
+        "stddev": 10.4085,
+        "min": 17.0,
         "max": 41.1
       },
       "tokens": {
-        "mean": 57276.0,
-        "stddev": 976.0999,
-        "min": 56170,
+        "mean": 56163.25,
+        "stddev": 2363.9016,
+        "min": 52825,
         "max": 58017
       }
     },
     "without_skill": {
       "pass_rate": {
-        "mean": 0.8767,
-        "stddev": 0.0153,
-        "min": 0.86,
+        "mean": 0.8575,
+        "stddev": 0.0403,
+        "min": 0.8,
         "max": 0.89
       },
       "time_seconds": {
-        "mean": 33.1667,
-        "stddev": 3.0436,
-        "min": 29.7,
+        "mean": 28.025,
+        "stddev": 10.5793,
+        "min": 12.6,
         "max": 35.4
       },
       "tokens": {
-        "mean": 53373.0,
-        "stddev": 250.5574,
-        "min": 53106,
+        "mean": 52270.25,
+        "stddev": 2214.9679,
+        "min": 48962,
         "max": 53603
       }
     },
     "delta": {
-      "pass_rate": "+0.12",
-      "time_seconds": "+3.5",
-      "tokens": "+3903"
+      "pass_rate": "+0.14",
+      "time_seconds": "+3.7",
+      "tokens": "+3893"
     }
   },
   "notes": [
-    "Only one assertion discriminates: 'comment before each assertion' passes 100% with the skill and fails every baseline (0%, 24%, 26% of expects commented). Every other assertion passes in both configurations.",
+    "Only one assertion discriminates across all four cases: the comment-before-assertion rule. With the skill every expect is commented (100%); the baselines comment 0%, 0%, 24% and 26%. Every other assertion passes in both configurations.",
     "The baseline already pins the clock, restores timers, stubs fetch and env with cleanup, and uses MockLLMProvider. The root CLAUDE.md, which every subagent loads, already points at server/src/adapters/mocks.ts, and the prompts (e.g. 'must not hit a real model') give a strong hint. These cases are too easy to show the skill's effect on mocking and clock rules.",
     "Qualitative difference not captured by an assertion: in relative-time, the baseline changed an assertion to match the code's asymmetric Math.round at -44.5s ('corrected the assertion to match what the code actually does'), encoding the behaviour as expected. The with-skill run hit the same asymmetry at 90 minutes and avoided enshrining it. The skill's 'comment from the spec, not the implementation' rule is the likely cause.",
     "Baselines write more tests (41 vs 13 in relative-time); the skill runs are leaner and comment every assertion. The cost is about +7% tokens and +3.5s per run.",
-    "Grader fix during this iteration: pins-fixed-clock originally required a literal inside setSystemTime(...) and failed both configs that used a NOW constant. It now accepts any ISO literal in the file plus setSystemTime without Date.now. All runs were regraded."
+    "Grader fix during this iteration: pins-fixed-clock originally required a literal inside setSystemTime(...) and failed both configs that used a NOW constant. It now accepts any ISO literal in the file plus setSystemTime without Date.now. All runs were regraded.",
+    "stale-review (user-supplied case): the baseline met all four of the user's other requirements (fake timers, fixed date, useRealTimers in afterEach, real function) and missed only 'comment before every expect' (0/9). The case adds no discrimination beyond the comment rule. Baseline took 12.6s and 49k tokens, the skill run 17.0s and 53k."
   ]
 }
