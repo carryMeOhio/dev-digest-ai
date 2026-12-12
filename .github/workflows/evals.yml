@@ -1,0 +1,253 @@
+# evals suite — model-backed evals for the Claude Code harness (@devdigest/evals).
+#
+#   changes   → evals/scripts/ci-detect.mjs maps the PR's changed files onto eval suites
+#   skills    → content tier, one matrix leg per changed skill   (blocking)
+#   agents    → tool tier,    one matrix leg per changed agent   (blocking)
+#   workflow  → live-harness trace tier                          (non-blocking)
+#
+# All inference goes through OpenRouter (repo secret OPENROUTER_API_KEY):
+#   skills           → deepseek/deepseek-chat      (direct OpenAI-format call, no proxy)
+#   agents, workflow → anthropic/claude-haiku-4.5  (Claude Agent SDK via OpenRouter's Anthropic
+#                                                   Skin — anthropic/* slugs need no LiteLLM proxy)
+#
+# workflow_dispatch runs every suite that has evals, regardless of what changed.
+name: evals
+
+on:
+  pull_request:
+    paths:
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'evals/**'
+      - '.github/workflows/evals.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EVAL_BACKEND: openrouter
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+
+jobs:
+  changes:
+    name: detect changed skills/agents
+    runs-on: ubuntu-latest
+    outputs:
+      skills: ${{ steps.detect.outputs.skills }}
+      agents: ${{ steps.detect.outputs.agents }}
+      run_workflow: ${{ steps.detect.outputs.run_workflow }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: List changed files
+        id: files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          else
+            # Manual run: pretend every eval suite changed so ci-detect selects all of them.
+            files=$(git ls-files evals/skills evals/agents evals/workflow)
+          fi
+          {
+            echo "list<<__CHANGED_FILES__"
+            echo "$files"
+            echo "__CHANGED_FILES__"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Map changes onto eval suites
+        id: detect
+        env:
+          CHANGED_FILES: ${{ steps.files.outputs.list }}
+        run: node evals/scripts/ci-detect.mjs
+
+      - name: Summary
+        env:
+          SKILLS: ${{ steps.detect.outputs.skills }}
+          AGENTS: ${{ steps.detect.outputs.agents }}
+          RUN_WORKFLOW: ${{ steps.detect.outputs.run_workflow }}
+          SKIPPED_SKILLS: ${{ steps.detect.outputs.skipped_skills }}
+          SKIPPED_AGENTS: ${{ steps.detect.outputs.skipped_agents }}
+        run: |
+          {
+            echo "### Eval change detection"
+            echo "| tier | run | skipped (no evals) |"
+            echo "|------|-----|--------------------|"
+            echo "| skills | \`$SKILLS\` | ${SKIPPED_SKILLS:-—} |"
+            echo "| agents | \`$AGENTS\` | ${SKIPPED_AGENTS:-—} |"
+            echo "| workflow | $RUN_WORKFLOW | — |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for s in $SKIPPED_SKILLS; do echo "SKIP skill $s (no evals)"; done
+          for a in $SKIPPED_AGENTS; do echo "SKIP agent $a (no evals)"; done
+
+  skills:
+    name: skill evals (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.skills != '[]' && needs.changes.outputs.skills != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.changes.outputs.skills) }}
+    defaults:
+      run:
+        working-directory: evals
+    env:
+      EVAL_MODEL: deepseek/deepseek-chat
+      EVAL_JUDGE_MODEL: deepseek/deepseek-chat
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - name: Run skill evals
+        run: pnpm exec vitest run "skills/${{ matrix.name }}/"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-skill-${{ matrix.name }}
+          path: evals/results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  agents:
+    name: agent evals (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.agents != '[]' && needs.changes.outputs.agents != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Tool tiers are rate-limit sensitive on OpenRouter — run legs one at a time.
+      max-parallel: 1
+      matrix:
+        name: ${{ fromJSON(needs.changes.outputs.agents) }}
+    defaults:
+      run:
+        working-directory: evals
+    env:
+      EVAL_MODEL: anthropic/claude-haiku-4.5
+      EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - name: Run agent evals
+        run: pnpm exec vitest run "agents/${{ matrix.name }}/"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-agent-${{ matrix.name }}
+          path: evals/results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Single stable check name for branch protection. Matrix job names change per PR (and render as
+  # "${{ matrix.name }}" when skipped), so mark ONLY this job as required. Skipped = nothing to
+  # evaluate = pass; any failure/cancellation in changes/skills/agents = fail. `workflow` is
+  # deliberately not listed — it never blocks.
+  evals-gate:
+    name: evals-gate
+    needs: [changes, skills, agents]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check blocking eval jobs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SKILLS: ${{ needs.skills.result }}
+          AGENTS: ${{ needs.agents.result }}
+        run: |
+          echo "changes=$CHANGES skills=$SKILLS agents=$AGENTS"
+          [ "$CHANGES" = "success" ] || { echo "::error::change detection did not succeed ($CHANGES)"; exit 1; }
+          for r in "$SKILLS" "$AGENTS"; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "::error::blocking eval job result: $r"; exit 1 ;;
+            esac
+          done
+          echo "All blocking eval jobs passed or had nothing to run."
+
+  workflow:
+    name: workflow evals (non-blocking)
+    needs: changes
+    if: needs.changes.outputs.run_workflow == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Activation/dispatch cases are behaviour-shaped and flaky — report, never block the PR.
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: evals
+    env:
+      EVAL_MODEL: anthropic/claude-haiku-4.5
+      EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run workflow evals
+        run: pnpm eval:workflow
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-workflow
+          path: evals/results/
+          if-no-files-found: ignore
+          retention-days: 14
