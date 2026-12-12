@@ -185,6 +185,32 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Single stable check name for branch protection. Matrix job names change per PR (and render as
+  # "${{ matrix.name }}" when skipped), so mark ONLY this job as required. Skipped = nothing to
+  # evaluate = pass; any failure/cancellation in changes/skills/agents = fail. `workflow` is
+  # deliberately not listed — it never blocks.
+  evals-gate:
+    name: evals-gate
+    needs: [changes, skills, agents]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check blocking eval jobs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SKILLS: ${{ needs.skills.result }}
+          AGENTS: ${{ needs.agents.result }}
+        run: |
+          echo "changes=$CHANGES skills=$SKILLS agents=$AGENTS"
+          [ "$CHANGES" = "success" ] || { echo "::error::change detection did not succeed ($CHANGES)"; exit 1; }
+          for r in "$SKILLS" "$AGENTS"; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "::error::blocking eval job result: $r"; exit 1 ;;
+            esac
+          done
+          echo "All blocking eval jobs passed or had nothing to run."
+
   workflow:
     name: workflow evals (non-blocking)
     needs: changes
