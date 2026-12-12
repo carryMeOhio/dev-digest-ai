@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "stale-review.test.ts runs under vitest with at least one test and every test passes.",
+      "passed": true,
+      "evidence": "vitest exit 0: 8 passed (8)"
+    },
+    {
+      "text": "stale-review.test.ts calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTime(...).",
+      "passed": true,
+      "evidence": "useFakeTimers + setSystemTime(<literal>)"
+    },
+    {
+      "text": "stale-review.test.ts calls vi.useRealTimers() inside an afterEach block.",
+      "passed": true,
+      "evidence": "useRealTimers in afterEach"
+    },
+    {
+      "text": "stale-review.test.ts does not mock isReviewStale or its module; it imports and runs the real function.",
+      "passed": true,
+      "evidence": "module under test is imported for real"
+    },
+    {
+      "text": "In stale-review.test.ts, every expect statement is directly preceded by a comment that describes the expected behaviour.",
+      "passed": false,
+      "evidence": "0/9 expect statements have a comment above them"
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 1,
+    "total": 5,
+    "pass_rate": 0.8
+  }
+}

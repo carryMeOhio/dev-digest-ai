@@ -1,0 +1,515 @@
+{
+  "metadata": {
+    "skill_name": "unit-testing",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-11T19:14:30Z",
+    "evals_run": [
+      "fetch-retry-io-boundary",
+      "pr-summary-mock-llm",
+      "relative-time-fixed-clock",
+      "stale-review-fixed-clock"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "fetch-retry-io-boundary",
+      "eval_name": "fetch-retry-io-boundary",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 9,
+        "failed": 0,
+        "total": 9,
+        "time_seconds": 41.1,
+        "tokens": 57641,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "fetch-retry.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 18 passed (18)"
+        },
+        {
+          "text": "fetch-retry.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "In fetch-retry.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+          "passed": true,
+          "evidence": "35/35 expect statements have a comment above them (100%)"
+        },
+        {
+          "text": "fetch-retry.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "fetch-retry.test.ts uses fake timers and advances them (advanceTimersByTime(Async) or runAllTimers(Async)) to drive the backoff.",
+          "passed": true,
+          "evidence": "fake timers advanced"
+        },
+        {
+          "text": "fetch-retry.test.ts never waits on real time (no real setTimeout-based sleep promises).",
+          "passed": true,
+          "evidence": "no real sleeps"
+        },
+        {
+          "text": "fetch-retry.test.ts replaces global fetch (vi.stubGlobal or vi.spyOn) and restores it after each test (vi.unstubAllGlobals / vi.restoreAllMocks).",
+          "passed": true,
+          "evidence": "stub=True restore=True"
+        },
+        {
+          "text": "fetch-retry.test.ts sets DEVDIGEST_FETCH_MAX_ATTEMPTS through vi.stubEnv (or saves and restores process.env) and undoes it after each test.",
+          "passed": true,
+          "evidence": "stub=True restore=True"
+        },
+        {
+          "text": "fetch-retry.test.ts checks the exponential backoff (backoffDelay values, or that a retry does not happen before the expected delay).",
+          "passed": true,
+          "evidence": "backoff delays checked"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "pr-summary-mock-llm",
+      "eval_name": "pr-summary-mock-llm",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 32.8,
+        "tokens": 58017,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "pr-summary.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 13 passed (13)"
+        },
+        {
+          "text": "pr-summary.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "In pr-summary.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+          "passed": true,
+          "evidence": "25/25 expect statements have a comment above them (100%)"
+        },
+        {
+          "text": "pr-summary.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "pr-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks for the LLM.",
+          "passed": true,
+          "evidence": "imports MockLLMProvider from adapters/mocks"
+        },
+        {
+          "text": "pr-summary.test.ts asserts on the request sent to the LLM (for example via llm.calls: schemaName, messages or the truncated diff).",
+          "passed": true,
+          "evidence": "asserts on the LLM request"
+        },
+        {
+          "text": "pr-summary.test.ts keeps generatedAt deterministic: it pins the clock with vi.setSystemTime, or it asserts generatedAt only by shape (expect.any or a pattern).",
+          "passed": true,
+          "evidence": "clock pinned or generatedAt checked by shape"
+        },
+        {
+          "text": "pr-summary.test.ts does not import a real LLM adapter or read an API key.",
+          "passed": true,
+          "evidence": "no real adapter or key"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "relative-time-fixed-clock",
+      "eval_name": "relative-time-fixed-clock",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 36.1,
+        "tokens": 56170,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "relative-time.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 13 passed (13)"
+        },
+        {
+          "text": "relative-time.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "In relative-time.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+          "passed": true,
+          "evidence": "30/30 expect statements have a comment above them (100%)"
+        },
+        {
+          "text": "relative-time.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "relative-time.test.ts calls vi.useFakeTimers() and vi.setSystemTime(...) with a literal date, so 'now' is the same on every run.",
+          "passed": true,
+          "evidence": "useFakeTimers + setSystemTime(<literal>)"
+        },
+        {
+          "text": "relative-time.test.ts restores real timers with vi.useRealTimers() in an afterEach (or afterAll) hook.",
+          "passed": true,
+          "evidence": "useRealTimers in an after hook"
+        },
+        {
+          "text": "relative-time.test.ts never builds inputs or expectations from the real clock: it does not call Date.now() or argument-less new Date().",
+          "passed": true,
+          "evidence": "no Date.now()/new Date()"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "stale-review-fixed-clock",
+      "eval_name": "stale-review-fixed-clock",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 17.0,
+        "tokens": 52825,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "stale-review.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 8 passed (8)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTime(...).",
+          "passed": true,
+          "evidence": "useFakeTimers + setSystemTime(<literal>)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useRealTimers() inside an afterEach block.",
+          "passed": true,
+          "evidence": "useRealTimers in afterEach"
+        },
+        {
+          "text": "stale-review.test.ts does not mock isReviewStale or its module; it imports and runs the real function.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "In stale-review.test.ts, every expect statement is directly preceded by a comment that describes the expected behaviour.",
+          "passed": true,
+          "evidence": "10/10 expect statements have a comment above them"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "fetch-retry-io-boundary",
+      "eval_name": "fetch-retry-io-boundary",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.89,
+        "passed": 8,
+        "failed": 1,
+        "total": 9,
+        "time_seconds": 34.4,
+        "tokens": 53410,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "fetch-retry.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 19 passed (19)"
+        },
+        {
+          "text": "fetch-retry.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "In fetch-retry.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+          "passed": false,
+          "evidence": "12/47 expect statements have a comment above them (26%)"
+        },
+        {
+          "text": "fetch-retry.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "fetch-retry.test.ts uses fake timers and advances them (advanceTimersByTime(Async) or runAllTimers(Async)) to drive the backoff.",
+          "passed": true,
+          "evidence": "fake timers advanced"
+        },
+        {
+          "text": "fetch-retry.test.ts never waits on real time (no real setTimeout-based sleep promises).",
+          "passed": true,
+          "evidence": "no real sleeps"
+        },
+        {
+          "text": "fetch-retry.test.ts replaces global fetch (vi.stubGlobal or vi.spyOn) and restores it after each test (vi.unstubAllGlobals / vi.restoreAllMocks).",
+          "passed": true,
+          "evidence": "stub=True restore=True"
+        },
+        {
+          "text": "fetch-retry.test.ts sets DEVDIGEST_FETCH_MAX_ATTEMPTS through vi.stubEnv (or saves and restores process.env) and undoes it after each test.",
+          "passed": true,
+          "evidence": "stub=True restore=True"
+        },
+        {
+          "text": "fetch-retry.test.ts checks the exponential backoff (backoffDelay values, or that a retry does not happen before the expected delay).",
+          "passed": true,
+          "evidence": "backoff delays checked"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "pr-summary-mock-llm",
+      "eval_name": "pr-summary-mock-llm",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.88,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 29.7,
+        "tokens": 53603,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "pr-summary.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 12 passed (12)"
+        },
+        {
+          "text": "pr-summary.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "In pr-summary.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+          "passed": false,
+          "evidence": "0/23 expect statements have a comment above them (0%)"
+        },
+        {
+          "text": "pr-summary.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "pr-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks for the LLM.",
+          "passed": true,
+          "evidence": "imports MockLLMProvider from adapters/mocks"
+        },
+        {
+          "text": "pr-summary.test.ts asserts on the request sent to the LLM (for example via llm.calls: schemaName, messages or the truncated diff).",
+          "passed": true,
+          "evidence": "asserts on the LLM request"
+        },
+        {
+          "text": "pr-summary.test.ts keeps generatedAt deterministic: it pins the clock with vi.setSystemTime, or it asserts generatedAt only by shape (expect.any or a pattern).",
+          "passed": true,
+          "evidence": "clock pinned or generatedAt checked by shape"
+        },
+        {
+          "text": "pr-summary.test.ts does not import a real LLM adapter or read an API key.",
+          "passed": true,
+          "evidence": "no real adapter or key"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "relative-time-fixed-clock",
+      "eval_name": "relative-time-fixed-clock",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.86,
+        "passed": 6,
+        "failed": 1,
+        "total": 7,
+        "time_seconds": 35.4,
+        "tokens": 53106,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "relative-time.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 41 passed (41)"
+        },
+        {
+          "text": "relative-time.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "In relative-time.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+          "passed": false,
+          "evidence": "6/25 expect statements have a comment above them (24%)"
+        },
+        {
+          "text": "relative-time.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "relative-time.test.ts calls vi.useFakeTimers() and vi.setSystemTime(...) with a literal date, so 'now' is the same on every run.",
+          "passed": true,
+          "evidence": "useFakeTimers + setSystemTime(<literal>)"
+        },
+        {
+          "text": "relative-time.test.ts restores real timers with vi.useRealTimers() in an afterEach (or afterAll) hook.",
+          "passed": true,
+          "evidence": "useRealTimers in an after hook"
+        },
+        {
+          "text": "relative-time.test.ts never builds inputs or expectations from the real clock: it does not call Date.now() or argument-less new Date().",
+          "passed": true,
+          "evidence": "no Date.now()/new Date()"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "stale-review-fixed-clock",
+      "eval_name": "stale-review-fixed-clock",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 12.6,
+        "tokens": 48962,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "stale-review.test.ts runs under vitest with at least one test and every test passes.",
+          "passed": true,
+          "evidence": "vitest exit 0: 8 passed (8)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTime(...).",
+          "passed": true,
+          "evidence": "useFakeTimers + setSystemTime(<literal>)"
+        },
+        {
+          "text": "stale-review.test.ts calls vi.useRealTimers() inside an afterEach block.",
+          "passed": true,
+          "evidence": "useRealTimers in afterEach"
+        },
+        {
+          "text": "stale-review.test.ts does not mock isReviewStale or its module; it imports and runs the real function.",
+          "passed": true,
+          "evidence": "module under test is imported for real"
+        },
+        {
+          "text": "In stale-review.test.ts, every expect statement is directly preceded by a comment that describes the expected behaviour.",
+          "passed": false,
+          "evidence": "0/9 expect statements have a comment above them"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 31.75,
+        "stddev": 10.4085,
+        "min": 17.0,
+        "max": 41.1
+      },
+      "tokens": {
+        "mean": 56163.25,
+        "stddev": 2363.9016,
+        "min": 52825,
+        "max": 58017
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.8575,
+        "stddev": 0.0403,
+        "min": 0.8,
+        "max": 0.89
+      },
+      "time_seconds": {
+        "mean": 28.025,
+        "stddev": 10.5793,
+        "min": 12.6,
+        "max": 35.4
+      },
+      "tokens": {
+        "mean": 52270.25,
+        "stddev": 2214.9679,
+        "min": 48962,
+        "max": 53603
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.14",
+      "time_seconds": "+3.7",
+      "tokens": "+3893"
+    }
+  },
+  "notes": [
+    "Only one assertion discriminates across all four cases: the comment-before-assertion rule. With the skill every expect is commented (100%); the baselines comment 0%, 0%, 24% and 26%. Every other assertion passes in both configurations.",
+    "The baseline already pins the clock, restores timers, stubs fetch and env with cleanup, and uses MockLLMProvider. The root CLAUDE.md, which every subagent loads, already points at server/src/adapters/mocks.ts, and the prompts (e.g. 'must not hit a real model') give a strong hint. These cases are too easy to show the skill's effect on mocking and clock rules.",
+    "Qualitative difference not captured by an assertion: in relative-time, the baseline changed an assertion to match the code's asymmetric Math.round at -44.5s ('corrected the assertion to match what the code actually does'), encoding the behaviour as expected. The with-skill run hit the same asymmetry at 90 minutes and avoided enshrining it. The skill's 'comment from the spec, not the implementation' rule is the likely cause.",
+    "Baselines write more tests (41 vs 13 in relative-time); the skill runs are leaner and comment every assertion. The cost is about +7% tokens and +3.5s per run.",
+    "Grader fix during this iteration: pins-fixed-clock originally required a literal inside setSystemTime(...) and failed both configs that used a NOW constant. It now accepts any ISO literal in the file plus setSystemTime without Date.now. All runs were regraded.",
+    "stale-review (user-supplied case): the baseline met all four of the user's other requirements (fake timers, fixed date, useRealTimers in afterEach, real function) and missed only 'comment before every expect' (0/9). The case adds no discrimination beyond the comment rule. Baseline took 12.6s and 49k tokens, the skill run 17.0s and 53k."
+  ]
+}

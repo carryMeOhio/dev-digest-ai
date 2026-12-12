@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fetch-retry-io-boundary
+expected_outcome: |
+  A hermetic fetch-retry.test.ts that stubs only global fetch, drives the backoff with fake timers instead of real waiting, controls DEVDIGEST_FETCH_MAX_ATTEMPTS through a stub that is undone after each test, covers success, 5xx retry with exponential delays, 4xx no-retry, network errors and exhausting attempts, avoids snapshotting the random requestId and timestamp, comments each assertion, and passes.
+context:
+  scaffold_script: place-files.sh

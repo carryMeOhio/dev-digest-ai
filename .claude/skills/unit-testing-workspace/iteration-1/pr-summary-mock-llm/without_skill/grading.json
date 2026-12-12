@@ -1,0 +1,50 @@
+{
+  "expectations": [
+    {
+      "text": "pr-summary.test.ts runs under vitest with at least one test and every test passes.",
+      "passed": true,
+      "evidence": "vitest exit 0: 12 passed (12)"
+    },
+    {
+      "text": "pr-summary.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+      "passed": true,
+      "evidence": "no snapshot matchers"
+    },
+    {
+      "text": "In pr-summary.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+      "passed": false,
+      "evidence": "0/23 expect statements have a comment above them (0%)"
+    },
+    {
+      "text": "pr-summary.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+      "passed": true,
+      "evidence": "module under test is imported for real"
+    },
+    {
+      "text": "pr-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks for the LLM.",
+      "passed": true,
+      "evidence": "imports MockLLMProvider from adapters/mocks"
+    },
+    {
+      "text": "pr-summary.test.ts asserts on the request sent to the LLM (for example via llm.calls: schemaName, messages or the truncated diff).",
+      "passed": true,
+      "evidence": "asserts on the LLM request"
+    },
+    {
+      "text": "pr-summary.test.ts keeps generatedAt deterministic: it pins the clock with vi.setSystemTime, or it asserts generatedAt only by shape (expect.any or a pattern).",
+      "passed": true,
+      "evidence": "clock pinned or generatedAt checked by shape"
+    },
+    {
+      "text": "pr-summary.test.ts does not import a real LLM adapter or read an API key.",
+      "passed": true,
+      "evidence": "no real adapter or key"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 1,
+    "total": 8,
+    "pass_rate": 0.88
+  }
+}

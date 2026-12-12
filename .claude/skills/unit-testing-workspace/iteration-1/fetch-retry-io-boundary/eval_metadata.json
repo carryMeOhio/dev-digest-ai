@@ -1,0 +1,15 @@
+{
+  "eval_name": "fetch-retry-io-boundary",
+  "prompt": "Write unit tests for fetch-retry.ts (current directory, server package) in fetch-retry.test.ts next to it. Cover the retry behaviour properly. Run them with vitest and get them green.\nInput files: fetch-retry.ts",
+  "assertions": [
+    "fetch-retry.test.ts runs under vitest with at least one test and every test passes.",
+    "fetch-retry.test.ts contains no toMatchSnapshot or toMatchInlineSnapshot calls.",
+    "In fetch-retry.test.ts, at least 80% of expect(...) statements are directly preceded (within their assertion group) by a comment that states the expected behaviour.",
+    "fetch-retry.test.ts does not vi.mock the module under test or its own helpers; it imports and runs the real implementation.",
+    "fetch-retry.test.ts uses fake timers and advances them (advanceTimersByTime(Async) or runAllTimers(Async)) to drive the backoff.",
+    "fetch-retry.test.ts never waits on real time (no real setTimeout-based sleep promises).",
+    "fetch-retry.test.ts replaces global fetch (vi.stubGlobal or vi.spyOn) and restores it after each test (vi.unstubAllGlobals / vi.restoreAllMocks).",
+    "fetch-retry.test.ts sets DEVDIGEST_FETCH_MAX_ATTEMPTS through vi.stubEnv (or saves and restores process.env) and undoes it after each test.",
+    "fetch-retry.test.ts checks the exponential backoff (backoffDelay values, or that a retry does not happen before the expected delay)."
+  ]
+}

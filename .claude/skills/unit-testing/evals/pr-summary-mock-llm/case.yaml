@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pr-summary-mock-llm
+expected_outcome: |
+  A hermetic pr-summary.test.ts that drives summarizePullRequest through the repo's MockLLMProvider, checks the request sent to the model (schema name, prompt content, diff truncation) and the post-processing (headline trim and truncation, highlight dedupe and cap, cost passthrough), runs the real schema and helpers, keeps generatedAt deterministic, uses no snapshots, comments each assertion, and passes.
+context:
+  scaffold_script: place-files.sh

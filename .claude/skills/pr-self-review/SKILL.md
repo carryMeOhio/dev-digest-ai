@@ -1,6 +1,7 @@
 ---
 name: pr-self-review
-description: Pre-PR self-review router. Scans the branch diff vs origin/main, buckets changed files by package (client/server/reviewer-core/shared), dispatches each bucket to the domain skills that apply (react-*, fastify-*, drizzle-*, onion-architecture, security, zod, typescript-expert), aggregates findings under the project's CRITICAL/WARNING/SUGGESTION enum, and blocks the PR on any CRITICAL. Use before opening a pull request, when asked to "self-review", "pre-flight the PR", "check before I push", or "validate my changes". Trigger terms: PR self review, pre-PR, before PR, self-review, pre-flight, validate changes, check my diff.
+description: >-
+  Pre-PR self-review router. Scans the branch diff vs origin/main, buckets changed files by package (client/server/reviewer-core/shared), dispatches each bucket to the domain skills that apply (react-*, fastify-*, drizzle-*, onion-architecture, security, zod, typescript-expert), aggregates findings under the project's CRITICAL/WARNING/SUGGESTION enum, and blocks the PR on any CRITICAL. Use before opening a pull request, when asked to "self-review", "pre-flight the PR", "check before I push", or "validate my changes". Trigger terms: PR self review, pre-PR, before PR, self-review, pre-flight, validate changes, check my diff.
 ---
 
 # pr-self-review
