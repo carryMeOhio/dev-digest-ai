@@ -65,9 +65,14 @@ This table is derived from the *File routing* table in `.claude/skills/pr-self-r
 | Shared contracts (`server/src/vendor/shared`) | `zod` |
 | `reviewer-core/test/**` | `typescript-expert` |
 
+For every hermetic unit test (any `*.test.ts(x)` that is not `*.it.test.ts`), also load `unit-testing`.
+
 Never use `security`, `pr-self-review` or `mermaid-diagram`.
 
 ## 5. Project conventions (each has a source)
+
+- **Every test file you create** opens with a `// Covers:` comment block, before any import, listing the requirements (`R1…Rn` or the behaviours) the file tests. This keeps the file traceable to the Acceptance coverage table.
+- **Time-dependent code:** pin the clock with `vi.useFakeTimers()` plus `vi.setSystemTime(new Date('<fixed ISO date>'))` in `beforeEach`, and call `vi.useRealTimers()` in `afterEach`. `vi.setSystemTime` on its own does not fake timers, and `Date.now()` is not a fixed date (`.claude/skills/unit-testing/SKILL.md`).
 
 - **Server, hermetic:** put tests in `server/test/<area>.test.ts` (`server/vitest.config.ts:14`). Build the app with `buildApp({ config, overrides })` and call `app.inject`, following `server/test/routes-smoke.test.ts`. Mocks come from `server/src/adapters/mocks.ts` (`MockLLMProvider`, `MockGitClient`, …). Use `MockRepoIntel` for `ContainerOverrides.repoIntel` (`server/insights.md`).
 - **Server, DB:** any test that imports `server/test/helpers/pg.ts` **must** be named `*.it.test.ts` (root `CLAUDE.md`). Gate on `dockerAvailable()`, and use `waitForPrRuns` from `server/test/helpers/runs.ts` for background runs.
