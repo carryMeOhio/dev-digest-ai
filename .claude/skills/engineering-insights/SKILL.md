@@ -1,6 +1,7 @@
 ---
 name: engineering-insights
-description: Capture non-obvious engineering findings from a coding session into the insights.md of the module being touched. Use when finishing a task that produced durable knowledge (wrap-up), or mid-session when hitting a non-obvious gotcha, a confusing bug, a library quirk, a reusable pattern, or an architectural decision with a stated reason. Writes append-only, one entry per finding. Trigger terms: insights, LEARNINGS, wrap-up, session notes, gotcha, non-obvious, architecture decision, codebase pattern, library quirk, open question, lesson learned.
+description: >-
+  Capture non-obvious engineering findings from a coding session into the insights.md of the module being touched. Use when finishing a task that produced durable knowledge (wrap-up), or mid-session when hitting a non-obvious gotcha, a confusing bug, a library quirk, a reusable pattern, or an architectural decision with a stated reason. Writes append-only, one entry per finding. Trigger terms: insights, LEARNINGS, wrap-up, session notes, gotcha, non-obvious, architecture decision, codebase pattern, library quirk, open question, lesson learned.
 ---
 
 # engineering-insights
