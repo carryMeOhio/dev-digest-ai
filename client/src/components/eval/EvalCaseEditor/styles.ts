@@ -1,0 +1,45 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  body: { padding: 24, display: "flex", flexDirection: "column", gap: 16 } satisfies CSSProperties,
+  footer: { display: "flex", alignItems: "center", gap: 12 } satisfies CSSProperties,
+  footerSpacer: { flex: 1 } satisfies CSSProperties,
+  toggleLabel: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    fontSize: 13,
+    color: "var(--text-secondary)",
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  banner: (kind: string): CSSProperties => ({
+    padding: "8px 12px",
+    borderRadius: 7,
+    fontSize: 13,
+    border: "1px solid var(--border)",
+    background: "var(--bg-surface)",
+    color: kind === "passed" ? "var(--ok)" : kind === "failed" || kind === "error" ? "var(--crit)" : "var(--text-secondary)",
+  }),
+  note: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  pre: {
+    margin: 0,
+    padding: 12,
+    maxHeight: 260,
+    overflow: "auto",
+    fontSize: 12,
+    border: "1px solid var(--border)",
+    borderRadius: 7,
+    background: "var(--bg-surface)",
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
+  } satisfies CSSProperties,
+  list: { margin: 0, paddingLeft: 18, fontSize: 13 } satisfies CSSProperties,
+  metaRow: { display: "flex", gap: 10, fontSize: 13 } satisfies CSSProperties,
+  metaKey: { color: "var(--text-muted)", minWidth: 110 } satisfies CSSProperties,
+  jsonHead: { display: "flex", alignItems: "center", gap: 10 } satisfies CSSProperties,
+  jsonBadge: (ok: boolean): CSSProperties => ({
+    fontSize: 12,
+    color: ok ? "var(--ok)" : "var(--crit)",
+  }),
+  error: { fontSize: 13, color: "var(--crit)" } satisfies CSSProperties,
+} as const;

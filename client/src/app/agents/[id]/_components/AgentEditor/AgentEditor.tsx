@@ -1,5 +1,5 @@
 /* AgentEditor — the agent's tabs: Config (model + system prompt), Skills
-   (which rule blocks it reviews with, and in what order) and Context (attached docs). Evals/Stats/CI arrive
+   (which rule blocks it reviews with, and in what order), Context (attached docs) and Evals. Stats/CI arrive
    with their own milestones. Tab state lives in ?tab=. */
 "use client";
 
@@ -9,6 +9,7 @@ import { Tabs } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
 import { ContextTab } from "./_components/ContextTab";
+import { EvalsTab } from "./_components/EvalsTab";
 import { SkillsTab } from "./_components/SkillsTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
@@ -26,6 +27,8 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
           <SkillsTab agent={agent} />
         ) : tab === "context" ? (
           <ContextTab agent={agent} />
+        ) : tab === "evals" ? (
+          <EvalsTab agent={agent} />
         ) : (
           <ConfigTab agent={agent} />
         )}

@@ -42,7 +42,8 @@
     "inputLabel": "Input",
     "tabs": {
       "diff": "Diff",
-      "prMeta": "PR meta"
+      "prMeta": "PR meta",
+      "files": "Files"
     },
     "diffPlaceholder": "--- a/src/config.ts\n+++ b/src/config.ts\n@@ -10,6 +10,7 @@\n+  stripeKey: \"sk_live_...\"",
     "titleLabel": "Title",
@@ -55,7 +56,24 @@
     "invalidJson": "invalid JSON",
     "lastRunPassed": "Last run passed",
     "lastRunFailed": "Last run failed",
-    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s"
+    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s",
+    "editTitle": "Edit eval case",
+    "kindLabel": "Kind",
+    "notesLabel": "Notes",
+    "skeleton": "Finding skeleton",
+    "lastRunError": "Last run errored: {error}",
+    "neverRun": "Never run",
+    "draftBanner": "Draft: confirm this case before it can run",
+    "sourceDeleted": "Source finding deleted",
+    "runOnSave": "Run on save",
+    "discardConfirm": "Discard unsaved changes?",
+    "saveError": "Could not save: {message}",
+    "filesEmpty": "No files",
+    "metaRepo": "Repository",
+    "metaPr": "Pull request",
+    "metaTitle": "Title",
+    "metaSha": "Head SHA",
+    "metaNone": "No PR metadata"
   },
   "evalsTab": {
     "metricsTitle": "Eval metrics",
@@ -71,7 +89,12 @@
     "run": "Run",
     "running": "Running…",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "runAll": "Run all evals",
+    "viewDashboard": "View full dashboard",
+    "confirmCase": "Confirm",
+    "caseCount": "{count, plural, one {# case} other {# cases}}",
+    "runError": "Could not start run: {message}"
   },
   "page": {
     "crumbSkillsLab": "Skills Lab",
@@ -80,5 +103,151 @@
     "crumbEvals": "Evals",
     "crumbNewCase": "New case",
     "crumbEvalCase": "Eval case"
+  },
+  "tiles": {
+    "passed": "PASSED"
+  },
+  "status": {
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "pass": "Pass",
+    "fail": "Fail",
+    "error": "Error"
+  },
+  "progress": {
+    "label": "{done} of {total} cases done"
+  },
+  "confirm": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "deleteTitle": "Delete eval case",
+    "deleteBody": "Delete \"{name}\"? Past run results are kept.",
+    "confirmTitle": "Confirm eval case",
+    "confirmBody": "Confirm \"{name}\" so it is included in eval runs?"
+  },
+  "caseKind": {
+    "must_find": "must find",
+    "must_not_flag": "must not flag"
+  },
+  "caseState": {
+    "draft": "draft",
+    "never_run": "never run",
+    "passed": "passed",
+    "failed": "failed"
+  },
+  "caseRow": {
+    "expectedGot": "expected {expected, plural, one {# finding} other {# findings}}, got {got}",
+    "emptyExpectations": "empty []",
+    "run": "Run",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "failure": {
+    "missed": "Missed expected finding at {file}:{line}",
+    "flagged": "Flagged a finding at {file}:{line} that must not be flagged",
+    "error": "Run error: {code}"
+  },
+  "drafts": {
+    "awaiting": "{count, plural, one {# draft awaiting confirmation} other {# drafts awaiting confirmation}}"
+  },
+  "costUnknown": "cost unknown",
+  "loadError": {
+    "message": "Could not load eval data.",
+    "retry": "Retry"
+  },
+  "empty": {
+    "title": "No eval cases yet",
+    "body": "Turn a triaged finding into an eval case, or create one in an agent's Evals tab."
+  },
+  "fromFinding": {
+    "action": "Turn into eval case",
+    "acceptFirst": "Accept or dismiss first",
+    "savedAccepted": "Saved as eval case",
+    "savedDraft": "Saved as draft: confirm it in the agent's Evals tab",
+    "exists": "Already an eval case",
+    "viewCase": "View case",
+    "openEvals": "Open Evals tab",
+    "error": "Could not save eval case: {message}"
+  },
+  "dashboardView": {
+    "subtitle": "Recall, precision and citation accuracy of each agent on its eval cases.",
+    "emptyCta": "Go to agents",
+    "version": "v{version}",
+    "noRunYet": "No full run yet",
+    "recallTrend": "Recall trend, latest {value}%",
+    "metricsLine": "R {recall}% · P {precision}% · C {citation}%",
+    "col": {
+      "agent": "Agent",
+      "ranAt": "Ran at",
+      "version": "Version",
+      "status": "Status",
+      "scope": "Scope",
+      "recall": "Recall",
+      "precision": "Precision",
+      "citation": "Citation",
+      "pass": "Pass"
+    }
+  },
+  "runs": {
+    "scope": {
+      "full": "Full",
+      "subset": "Subset"
+    },
+    "col": {
+      "select": "Select",
+      "expand": "Details",
+      "ranAt": "Ran at",
+      "version": "Version",
+      "scope": "Scope",
+      "status": "Status",
+      "recall": "Recall",
+      "precision": "Precision",
+      "citation": "Citation",
+      "invalid": "Invalid citations",
+      "pass": "Pass",
+      "cost": "Cost"
+    },
+    "selectRun": "Select run from {when} for comparison",
+    "details": "Toggle details for run from {when}",
+    "model": "Model: {model}",
+    "provider": "Provider: {provider}",
+    "promptHash": "Prompt: {hash}",
+    "datasetVersion": "Dataset: {hash}"
+  },
+  "agentView": {
+    "window": "Last {days} days",
+    "compare": "Compare",
+    "runEval": "Run eval ({count})",
+    "regression": "{metric} dipped {points}pts on v{version}",
+    "metric": {
+      "recall": "Recall",
+      "precision": "Precision",
+      "citation_accuracy": "Citation accuracy"
+    },
+    "noRunsBody": "Run the eval to see results here."
+  },
+  "runDetail": {
+    "title": "Run results",
+    "close": "Close"
+  },
+  "compare": {
+    "title": "Compare runs",
+    "close": "Close",
+    "differentDataset": "Different case sets: deltas are not like-for-like",
+    "metric": {
+      "recall": "Recall",
+      "precision": "Precision",
+      "citation_accuracy": "Citation accuracy",
+      "invalid_citations": "Invalid citations",
+      "pass_rate": "Pass rate",
+      "cost_usd": "Cost"
+    },
+    "modelChange": "Model: {from} → {to}",
+    "providerChange": "Provider: {from} → {to}",
+    "skillsAdded": "Skills added: {names}",
+    "skillsRemoved": "Skills removed: {names}",
+    "skillsChanged": "Skills changed: {names}",
+    "promptDiff": "Prompt diff"
   }
 }

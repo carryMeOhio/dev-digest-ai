@@ -15,6 +15,7 @@ import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './reposit
 import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
+import { activeSkills, skillBlock } from './skills.js';
 import { resolveProjectContext } from '../context/run-context.js';
 import type { ProjectContextDoc } from '../../platform/prompt.js';
 import { IntentService } from '../intent/service.js';
@@ -495,13 +496,13 @@ export class ReviewRunExecutor {
       return { blocks: [], applied: [] };
     }
 
-    const active = links.filter((l) => l.enabled && l.skill.enabled);
+    const active = activeSkills(links);
     if (active.length === 0) {
       runLog.info('skills: none attached');
       return { blocks: [], applied: [] };
     }
 
-    const blocks = active.map((l) => `### Skill: ${l.skill.name}\n${l.skill.body}`);
+    const blocks = active.map((l) => skillBlock(l.skill.name, l.skill.body));
     const applied: SkillApplied[] = active.map((l, i) => ({
       id: l.skill.id,
       name: l.skill.name,

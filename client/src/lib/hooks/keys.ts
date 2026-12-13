@@ -70,3 +70,14 @@ export const contextKeys = {
   agent: (agentId: Id, repoId: Id) => ["agent-context", agentId, repoId] as const,
   skill: (skillId: Id, repoId: Id) => ["skill-context", skillId, repoId] as const,
 };
+
+export const evalKeys = {
+  all: ["eval"] as const,
+  dashboard: () => ["eval", "dashboard"] as const,
+  cases: (agentId: Id) => ["eval", "cases", agentId] as const,
+  case: (id: Id) => ["eval", "case", id] as const,
+  runs: (agentId: Id, days: number) => ["eval", "runs", agentId, days] as const,
+  runsAll: (agentId: Id) => ["eval", "runs", agentId] as const,
+  run: (id: Id) => ["eval", "run", id] as const,
+  compare: (a: Id, b: Id) => ["eval", "compare", a, b] as const,
+};
