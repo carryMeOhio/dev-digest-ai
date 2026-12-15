@@ -12,6 +12,15 @@ describe("sidebar nav: Project Context (AC-18)", () => {
     expect(item.href.replace(":repoId", "r1")).toBe("/repos/r1/context");
   });
 
+  it("AC-68: Eval Dashboard is in SKILLS LAB, links to /eval and is active on /eval routes", () => {
+    const g = NAV.find((x) => x.section === "SKILLS LAB")!;
+    const item = g.items.find((i) => i.key === "eval")!;
+    expect(item.label).toBe("Eval Dashboard");
+    expect(item.href).toBe("/eval");
+    expect(activeKeyFor("/eval")).toBe("eval");
+    expect(activeKeyFor("/eval/agent-1")).toBe("eval");
+  });
+
   it("highlights the item on the context route", () => {
     expect(activeKeyFor("/repos/r1/context")).toBe("context");
   });

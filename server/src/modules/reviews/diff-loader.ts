@@ -30,7 +30,10 @@ export async function loadDiff(
 }
 
 /** Reconstruct a UnifiedDiff from persisted pr_files patches. */
-export async function diffFromPrFiles(repo: ReviewRepository, prId: string): Promise<UnifiedDiff> {
+export async function diffFromPrFiles(
+  repo: Pick<ReviewRepository, 'getPrFiles'>,
+  prId: string,
+): Promise<UnifiedDiff> {
   const files = await repo.getPrFiles(prId);
   const parts: string[] = [];
   for (const f of files) {

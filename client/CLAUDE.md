@@ -40,6 +40,8 @@ pnpm build        # production build
 /agents                    → agents list
 /agents/[id]               → agent editor (model + system prompt + repo-intel toggle)
 /repos/[repoId]/conventions → Conventions Lab: extract, review, accept/reject, create a skill
+/eval                      → Eval Dashboard: per-agent recall/precision trend, recent runs
+/eval/[agentId]            → agent eval: runs table, run detail, compare two runs
 /settings/[section]        → api-keys · models
 ```
 

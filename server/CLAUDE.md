@@ -56,6 +56,7 @@ Each module is a self-contained Fastify plugin: `routes.ts` → `service.ts` →
 | `smart-diff` | `/pulls/:id/smart-diff` | Classify a PR's files into core/tests/wiring/docs/boilerplate roles, order them, and flag oversized PRs |
 | `context` | `/repos/:id/context/*`, `/agents/:id/context/:repoId`, `/skills/:id/context/:repoId` | List a repo's tracked Markdown docs, store ordered agent/skill attachments, and resolve them at run time into the untrusted, budgeted `## Project context` prompt section (no LLM calls); see `docs/features/project-context.md` |
 | `brief` | `/pulls/:id/brief`, `/pulls/:id/brief/generate` | On-demand, persisted PR brief (summary, risk areas, review focus): one grounded `risk_brief` LLM call that sees changed-line ranges only, never patch text; failures are never persisted; `/generate` is rate-limited; see `docs/features/pr-brief.md` |
+| `eval` | `/findings/:id/eval-case`, `/agents/:id/eval-cases`, `/eval-cases/*`, `/agents/:id/eval-runs`, `/eval-runs/*`, `/eval/dashboard` | User eval cases frozen from triaged findings, snapshotted agent runs through `reviewPullRequest`, deterministic scoring, run compare and workspace dashboard; one running run per agent (partial unique index); a boot reaper fails stale runs; see `docs/features/user-evals.md` |
 
 ## Review execution (`modules/reviews/run-executor.ts`)
 

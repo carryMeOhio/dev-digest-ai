@@ -14,6 +14,7 @@ import smartDiff from './smart-diff/routes.js';
 import blastRadius from './blast-radius/routes.js';
 import context from './context/routes.js';
 import brief from './brief/routes.js';
+import evalModule from './eval/routes.js';
 
 /**
  * Module registry. Each feature module is a Fastify plugin in
@@ -44,4 +45,5 @@ export const modules: Record<string, FastifyPluginAsync> = {
   blastRadius,
   context,
   brief,
+  eval: evalModule,
 };

@@ -47,6 +47,7 @@ export const Onboarding = z.object({
 export type Onboarding = z.infer<typeof Onboarding>;
 
 // ---- Eval ----
+/** @deprecated legacy shape, unused by the eval module */
 export const EvalPerTrace = z.object({
   name: z.string(),
   pass: z.boolean(),
@@ -55,6 +56,7 @@ export const EvalPerTrace = z.object({
 });
 export type EvalPerTrace = z.infer<typeof EvalPerTrace>;
 
+/** @deprecated legacy shape, unused by the eval module */
 export const EvalRun = z.object({
   recall: z.number().min(0).max(1),
   precision: z.number().min(0).max(1),
@@ -69,19 +71,6 @@ export type EvalRun = z.infer<typeof EvalRun>;
 
 export const EvalOwnerKind = z.enum(['skill', 'agent']);
 export type EvalOwnerKind = z.infer<typeof EvalOwnerKind>;
-
-export const EvalCase = z.object({
-  id: z.string(),
-  owner_kind: EvalOwnerKind,
-  owner_id: z.string(),
-  name: z.string(),
-  input_diff: z.string(),
-  input_files: z.unknown(),
-  input_meta: z.unknown(),
-  expected_output: z.unknown(),
-  notes: z.string().nullish(),
-});
-export type EvalCase = z.infer<typeof EvalCase>;
 
 // ---- Memory ----
 export const MemoryScope = z.enum(['repo', 'global', 'team']);

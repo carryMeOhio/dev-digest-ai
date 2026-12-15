@@ -54,14 +54,25 @@ export interface MockLLMOptions {
   structuredBySchema?: Record<string, unknown>;
   completionText?: string;
   embedding?: number[];
+  /** Artificial latency (ms) before completeStructured resolves. */
+  delayMs?: number;
+  /**
+   * When present, overrides the fixture lookup; its return value is validated
+   * against the schema. If it throws, the call rejects. `callIndex` is the
+   * 0-based count of completeStructured calls so far.
+   */
+  structuredFn?: (req: StructuredRequest<unknown>, callIndex: number) => unknown;
+  /** costUsd reported by complete/completeStructured (default 0.001). */
+  costUsd?: number | null;
 }
 
 export class MockLLMProvider implements LLMProvider {
-  readonly id: 'openai' | 'anthropic';
+  readonly id: 'openai' | 'anthropic' | 'openrouter';
+  private structuredCalls = 0;
   public calls: { method: string; req: unknown }[] = [];
 
   constructor(
-    id: 'openai' | 'anthropic' = 'openai',
+    id: 'openai' | 'anthropic' | 'openrouter' = 'openai',
     private opts: MockLLMOptions = {},
   ) {
     this.id = id;
@@ -89,7 +100,11 @@ export class MockLLMProvider implements LLMProvider {
 
   async completeStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>> {
     this.calls.push({ method: 'completeStructured', req });
-    const fixture = this.opts.structuredBySchema?.[req.schemaName] ?? this.opts.structured ?? {};
+    const callIndex = this.structuredCalls++;
+    if (this.opts.delayMs) await new Promise((r) => setTimeout(r, this.opts.delayMs));
+    const fixture = this.opts.structuredFn
+      ? this.opts.structuredFn(req as StructuredRequest<unknown>, callIndex)
+      : (this.opts.structuredBySchema?.[req.schemaName] ?? this.opts.structured ?? {});
     const parsed = (req.schema as z.ZodType<T>).safeParse(fixture);
     if (!parsed.success) {
       throw new Error(`MockLLMProvider fixture failed schema: ${parsed.error.message}`);
@@ -99,7 +114,7 @@ export class MockLLMProvider implements LLMProvider {
       model: req.model,
       tokensIn: 100,
       tokensOut: 50,
-      costUsd: 0.001,
+      costUsd: this.opts.costUsd === undefined ? 0.001 : this.opts.costUsd,
       raw: JSON.stringify(fixture),
       attempts: 1,
     };

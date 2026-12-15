@@ -10,6 +10,12 @@ vi.mock("@/lib/hooks/reviews", () => ({
   useFindingAction: () => ({ mutate, isPending: false }),
 }));
 
+// EvalCaseAction needs a QueryClient; stub its hook (these tests are not about eval cases).
+vi.mock("@/lib/hooks/eval", () => ({
+  useCreateEvalCaseFromFinding: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, isError: false }),
+  conflictDetails: () => null,
+}));
+
 import { FindingsPanel } from "./FindingsPanel";
 
 afterEach(() => {
