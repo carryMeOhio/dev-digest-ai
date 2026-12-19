@@ -81,3 +81,9 @@ export const evalKeys = {
   run: (id: Id) => ["eval", "run", id] as const,
   compare: (a: Id, b: Id) => ["eval", "compare", a, b] as const,
 };
+
+export const ciKeys = {
+  all: ["ci"] as const,
+  tab: (agentId: Id) => ["ci", "tab", agentId] as const,
+  runs: () => ["ci", "runs"] as const,
+};

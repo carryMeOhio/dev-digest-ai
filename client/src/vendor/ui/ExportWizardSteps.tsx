@@ -8,7 +8,10 @@ export function ExportWizardSteps({ step, labels }: { step: number; labels: stri
     <div style={{ display: "flex", alignItems: "center", gap: 0, padding: "0 5px" }}>
       {labels.map((l, i) => (
         <React.Fragment key={i}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: 10 }}
+            aria-current={i === step ? "step" : undefined}
+          >
             <div
               style={{
                 width: 24,
@@ -36,6 +39,20 @@ export function ExportWizardSteps({ step, labels }: { step: number; labels: stri
             >
               {l}
             </span>
+            {i < step && (
+              <span
+                style={{
+                  position: "absolute",
+                  width: 1,
+                  height: 1,
+                  overflow: "hidden",
+                  clip: "rect(0 0 0 0)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                (completed)
+              </span>
+            )}
           </div>
           {i < labels.length - 1 && (
             <div

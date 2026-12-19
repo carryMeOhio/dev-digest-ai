@@ -74,6 +74,12 @@ The body wrapper is `{ flex: 1, overflow: "auto" }` with no padding, so form fie
 
 `repeat(auto-fill, minmax(min(100%, 420px), 1fr))` collapses to one column on narrow screens and reserves the right slot for the future Blast Radius card. `auto-fit` would stretch the single Intent card to full width.
 
+### Kit ErrorState hardcodes "Retry"
+**Date:** 2026-12-19
+**Evidence:** `client/src/vendor/ui/primitives/ErrorState.tsx:5`, `client/src/app/agents/[id]/_components/AgentEditor/_components/CiTab/_components/ExportWizard/ExportWizard.tsx:110`
+
+The vendored `ErrorState` label is fixed to "Retry". When a spec requires other wording (SPEC-05 says "Try again"), render a local button with the i18n string instead of editing the kit.
+
 ## Tool & Library Notes
 
 ### Number.toPrecision(n) switches to scientific notation below ~1e-6

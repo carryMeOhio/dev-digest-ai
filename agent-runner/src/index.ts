@@ -43,6 +43,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     env,
     llm,
     postAs,
+    agentSlug: env.DEVDIGEST_AGENT || undefined,
     resultPath,
     readFile: readFileSync,
     readDir: readdirSync,

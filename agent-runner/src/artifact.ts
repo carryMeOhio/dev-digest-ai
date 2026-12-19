@@ -11,6 +11,9 @@ export interface BuildResultArtifactInput {
   durationMs: number;
   agent: string;
   prNumber: number;
+  /** Deterministic verdict from the gate payload (never the model's). */
+  verdict?: 'request_changes' | 'approve' | 'comment';
+  blockers?: number;
 }
 
 function severityCounts(findings: Finding[]): { critical: number; warning: number; suggestion: number } {
@@ -41,6 +44,8 @@ export function buildResultArtifact(input: BuildResultArtifactInput): CiResultAr
     agent: input.agent,
     version: RUNNER_VERSION,
     pr_number: input.prNumber,
+    ...(input.verdict !== undefined ? { verdict: input.verdict } : {}),
+    ...(input.blockers !== undefined ? { blockers: input.blockers } : {}),
   };
   const result = CiResultArtifact.safeParse(candidate);
   if (!result.success) {

@@ -94,15 +94,23 @@ export type AgentManifest = z.infer<typeof AgentManifest>;
 /** Caller-facing input type — `.default()` fields stay optional. */
 export type AgentManifestInput = z.input<typeof AgentManifest>;
 
-/** Request body for `POST /agents/:id/export-ci`. */
+export const CiTrigger = z.enum(['opened', 'synchronize', 'reopened']);
+export type CiTrigger = z.infer<typeof CiTrigger>;
+
+export const CiPostAs = z.enum(['github_review', 'pr_comment', 'none']);
+export type CiPostAs = z.infer<typeof CiPostAs>;
+
+export const CiInstallationStatus = z.enum(['pending', 'active']);
+export type CiInstallationStatus = z.infer<typeof CiInstallationStatus>;
+
+/** Request body for `POST /agents/:id/export-ci` (and `/export-ci/preview`). */
 export const CiExportInput = z.object({
   repo: z.string().min(1), // "owner/name"
-  target: CiTarget.default('gha'),
-  /** "open_pr" opens a PR with the files; "files" just returns/persists them. */
-  action: z.enum(['open_pr', 'files']).default('open_pr'),
-  post_as: z.enum(['github_review', 'pr_comment', 'none']).default('github_review'),
-  triggers: z.array(z.string()).default(['opened', 'synchronize', 'reopened']),
-  base: z.string().default('main'),
+  target: z.literal('gha').default('gha'),
+  post_as: CiPostAs.default('github_review'),
+  triggers: z.array(CiTrigger).min(1).default(['opened', 'synchronize']),
+  /** Edited workflow text; replaces only the generated workflow file. Ignored by preview. */
+  workflow: z.string().max(65536).optional(),
 });
 export type CiExportInput = z.infer<typeof CiExportInput>;
 /** Caller-facing input type — `.default()` fields stay optional (web hooks). */
@@ -115,6 +123,12 @@ export const CiInstallation = z.object({
   repo: z.string(),
   target_type: CiTarget,
   installed_at: z.string(),
+  status: CiInstallationStatus,
+  agent_version: z.number().int(),
+  triggers: z.array(CiTrigger),
+  post_as: CiPostAs,
+  last_run_status: z.string().nullable(),
+  last_run_at: z.string().nullable(),
 });
 export type CiInstallation = z.infer<typeof CiInstallation>;
 
@@ -142,6 +156,8 @@ export const CiRun = z.object({
   source: z.string().nullable(),
   agent: z.string().nullish(),
   duration_s: z.number().nullish(),
+  verdict: Verdict.nullish(),
+  repo: z.string().nullish(),
 });
 export type CiRun = z.infer<typeof CiRun>;
 
@@ -159,8 +175,29 @@ export const CiResultArtifact = z.object({
   agent: z.string(),
   version: z.string().nullish(),
   pr_number: z.number().int().nullish(),
+  verdict: Verdict.nullish(),
+  blockers: z.number().int().nullish(),
 });
 export type CiResultArtifact = z.infer<typeof CiResultArtifact>;
+
+/** Response of `GET /agents/:id/ci`. */
+export const CiTabData = z.object({
+  installations: z.array(CiInstallation),
+  runs: z.array(CiRun),
+});
+export type CiTabData = z.infer<typeof CiTabData>;
+
+/** Response of `POST /ci/runs/refresh`. */
+export const CiRefreshResult = z.object({ ingested: z.number().int() });
+export type CiRefreshResult = z.infer<typeof CiRefreshResult>;
+
+export const CiErrorCode = z.enum([
+  'runner_bundle_missing',
+  'provider_not_supported',
+  'github_token_missing',
+  'github_error',
+]);
+export type CiErrorCode = z.infer<typeof CiErrorCode>;
 
 // ===========================================================================
 // Conformance (PRD ↔ PR) — API record (the analysis shape is `Conformance`)

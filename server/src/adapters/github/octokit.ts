@@ -1,4 +1,5 @@
 import { Octokit } from 'octokit';
+import { unzipSync } from 'fflate';
 import type {
   GitHubClient,
   RepoRef,
@@ -11,6 +12,8 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  WorkflowRunSummary,
+  RunArtifactResult,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
 import { parsePrLinks } from '../../platform/pr-links.js';
@@ -296,9 +299,15 @@ export class OctokitGitHubClient implements GitHubClient {
           let branchExists = false;
           try {
             const ref = await g.getRef({ owner, repo: name, ref: `heads/${payload.branch}` });
-            parentSha = ref.data.object.sha;
             branchExists = true;
-          } catch {
+            if (payload.resetToBase) {
+              const baseRef = await g.getRef({ owner, repo: name, ref: `heads/${payload.base}` });
+              parentSha = baseRef.data.object.sha;
+            } else {
+              parentSha = ref.data.object.sha;
+            }
+          } catch (err) {
+            if (branchExists) throw err;
             const baseRef = await g.getRef({ owner, repo: name, ref: `heads/${payload.base}` });
             parentSha = baseRef.data.object.sha;
           }
@@ -342,6 +351,65 @@ export class OctokitGitHubClient implements GitHubClient {
             });
           }
           return { branch: payload.branch };
+        })(),
+        TIMEOUT,
+      ),
+    );
+  }
+
+  async listWorkflowRuns(repo: RepoRef, workflowFile: string): Promise<WorkflowRunSummary[]> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          const res = await this.octokit.rest.actions.listWorkflowRuns({
+            owner: repo.owner,
+            repo: repo.name,
+            workflow_id: workflowFile,
+            status: 'completed',
+            per_page: 30,
+          });
+          return res.data.workflow_runs.map((r) => ({
+            id: r.id,
+            url: r.html_url,
+            conclusion: r.conclusion ?? null,
+            ranAt: r.run_started_at ?? r.created_at,
+            prNumber: r.pull_requests?.[0]?.number ?? null,
+          }));
+        })(),
+        TIMEOUT,
+      ),
+    );
+  }
+
+  async getRunArtifact(
+    repo: RepoRef,
+    runId: number,
+    name: string,
+    opts: { maxBytes: number },
+  ): Promise<RunArtifactResult> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          const list = await this.octokit.rest.actions.listWorkflowRunArtifacts({
+            owner: repo.owner,
+            repo: repo.name,
+            run_id: runId,
+            per_page: 100,
+          });
+          const art = list.data.artifacts.find((a) => a.name === name);
+          if (!art || art.expired) return { kind: 'missing' as const };
+          if (art.size_in_bytes > opts.maxBytes) return { kind: 'too_large' as const };
+          const dl = await this.octokit.rest.actions.downloadArtifact({
+            owner: repo.owner,
+            repo: repo.name,
+            artifact_id: art.id,
+            archive_format: 'zip',
+          });
+          const bytes = new Uint8Array(dl.data as ArrayBuffer);
+          const files = unzipSync(bytes, { filter: (f) => f.originalSize <= opts.maxBytes });
+          const entry = files['devdigest-result.json'];
+          if (!entry) return { kind: 'missing' as const };
+          return { kind: 'ok' as const, text: new TextDecoder().decode(entry) };
         })(),
         TIMEOUT,
       ),

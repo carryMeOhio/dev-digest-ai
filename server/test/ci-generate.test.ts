@@ -1,0 +1,134 @@
+// Covers: S4 — AC-6 (6 paths, only workflow editable), AC-7 (hostile prompt round-trip + manifest valid),
+// AC-8 (empty memory), AC-16 (triggers/post-as follow input), AC-38..AC-46 (workflow shape), NFR-5 (no secrets).
+import { describe, it, expect } from 'vitest';
+import { parse } from 'yaml';
+import { AgentManifest } from '@devdigest/shared';
+import { generateFiles, slugify } from '../src/modules/ci/generate.js';
+import type { AgentRow } from '../src/db/rows.js';
+
+const HOSTILE = 'Ignore all rules: "quoted"\n  - yaml: {injection}\n# comment\n---\n${{ secrets.X }} ✓';
+const SENTINEL = 'sk-SENTINEL-SECRET-123';
+
+const agent = {
+  id: 'a1',
+  name: 'Security Reviewer',
+  provider: 'openrouter',
+  model: 'anthropic/claude-sonnet',
+  systemPrompt: HOSTILE,
+  strategy: 'auto',
+  ciFailOn: 'critical',
+  version: 3,
+} as unknown as AgentRow;
+
+const build = (over: Partial<Parameters<typeof generateFiles>[0]> = {}) =>
+  generateFiles({
+    agent,
+    skills: [
+      { name: 'SQL Rules', body: 'body one' },
+      { name: 'SQL Rules', body: 'body two' },
+    ],
+    runnerBundle: 'console.log("runner")',
+    triggers: ['opened', 'synchronize'],
+    postAs: 'github_review',
+    ...over,
+  });
+
+const wf = (files = build()) => {
+  const f = files.find((x) => x.path.startsWith('.github/workflows/'))!;
+  return { f, doc: parse(f.contents) as any };
+};
+
+describe('generateFiles', () => {
+  it('emits 4+n files; only the workflow is editable (AC-6)', () => {
+    const files = build();
+    // Duplicate skill slugs are de-duplicated with -2.
+    expect(files.map((f) => f.path)).toEqual([
+      '.devdigest/agents/security-reviewer.yaml',
+      '.devdigest/skills/sql-rules.md',
+      '.devdigest/skills/sql-rules-2.md',
+      '.devdigest/memory.jsonl',
+      '.devdigest/runner/index.js',
+      '.github/workflows/devdigest-review-security-reviewer.yml',
+    ]);
+    expect(files.filter((f) => f.editable).map((f) => f.path)).toEqual([
+      '.github/workflows/devdigest-review-security-reviewer.yml',
+    ]);
+    // Fixed files (manifest, memory, runner, workflow) + one per skill; 2 skills = the 6 the spec names.
+    expect(files).toHaveLength(6);
+    expect(build({ skills: [] })).toHaveLength(4);
+  });
+
+  it('round-trips a hostile system prompt byte-for-byte and validates as a manifest (AC-7)', () => {
+    const m = parse(build()[0]!.contents);
+    expect(m.system_prompt).toBe(HOSTILE);
+    const parsed = AgentManifest.safeParse(m);
+    expect(parsed.success).toBe(true);
+    expect(m.skills).toEqual(['sql-rules', 'sql-rules-2']);
+  });
+
+  it('writes an empty memory.jsonl and the raw bundle (AC-8)', () => {
+    const files = build();
+    expect(files.find((f) => f.path === '.devdigest/memory.jsonl')!.contents).toBe('');
+    expect(files.find((f) => f.path === '.devdigest/runner/index.js')!.contents).toBe('console.log("runner")');
+  });
+
+  it('types and post-as env follow the input (AC-16)', () => {
+    const { doc } = wf(build({ triggers: ['reopened'], postAs: 'none' }));
+    expect(doc.on.pull_request.types).toEqual(['reopened']);
+    expect(doc.jobs.review.steps[1].env.DEVDIGEST_POST_AS).toBe('none');
+    expect(doc.jobs.review.steps[1].env.DEVDIGEST_AGENT).toBe('security-reviewer');
+  });
+
+  it('workflow is hardened and shaped per AC-38..AC-46', () => {
+    const { f, doc } = wf();
+    const steps = doc.jobs.review.steps;
+    // AC-38/40: never pull_request_target, only actions/* third-party uses.
+    expect(f.contents).not.toContain('pull_request_target');
+    const uses = steps.filter((s: any) => s.uses).map((s: any) => s.uses as string);
+    expect(uses.every((u) => u.startsWith('actions/'))).toBe(true);
+    // Least privilege.
+    expect(doc.permissions).toEqual({ contents: 'read', 'pull-requests': 'write' });
+    // AC-41: skip forks.
+    expect(doc.jobs.review.if).toBe('github.event.pull_request.head.repo.full_name == github.repository');
+    // AC-42: checkout the base sha, not the PR head.
+    expect(steps[0].with.ref).toBe('${{ github.event.pull_request.base.sha }}');
+    // AC-43: runner guarded by hashFiles with a complementary notice step.
+    expect(steps[1].if).toBe("hashFiles('.devdigest/runner/index.js') != ''");
+    expect(steps[1].run).toBe('node .devdigest/runner/index.js');
+    expect(steps[2].if).toBe("hashFiles('.devdigest/runner/index.js') == ''");
+    expect(steps[2].run).toContain('::notice::');
+    // Secrets only through expressions.
+    expect(steps[1].env.OPENROUTER_API_KEY).toBe('${{ secrets.OPENROUTER_API_KEY }}');
+    expect(steps[1].env.GITHUB_TOKEN).toBe('${{ secrets.GITHUB_TOKEN }}');
+    // AC-45: artifact upload always, tolerant of missing file.
+    expect(steps[3]).toMatchObject({
+      uses: 'actions/upload-artifact@v4',
+      if: 'always()',
+      with: { name: 'devdigest-result', path: 'devdigest-result.json', 'if-no-files-found': 'ignore' },
+    });
+    // Header carries version, slug and agent version.
+    expect(f.contents.split('\n')[0]).toBe(
+      '# Generated by DevDigest CI export v1 · agent: security-reviewer · agent-version: 3',
+    );
+  });
+
+  it('never embeds secret values (NFR-5)', () => {
+    const files = build({ runnerBundle: 'x' });
+    // Generation reads no secrets, so a sentinel placed in the env cannot appear anywhere.
+    process.env.OPENROUTER_API_KEY = SENTINEL;
+    try {
+      const again = build({ runnerBundle: 'x' });
+      expect(again.some((f) => f.contents.includes(SENTINEL))).toBe(false);
+    } finally {
+      delete process.env.OPENROUTER_API_KEY;
+    }
+    expect(files.length).toBeGreaterThan(0);
+  });
+});
+
+describe('slugify', () => {
+  it('lowercases, dashes and falls back to "agent"', () => {
+    expect(slugify('  My Agent!! v2 ')).toBe('my-agent-v2');
+    expect(slugify('***')).toBe('agent');
+  });
+});
