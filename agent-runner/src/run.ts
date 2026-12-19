@@ -42,6 +42,8 @@ export interface RunCiDeps {
   llm: LLMProvider;
   /** How to post the result — `'github_review' | 'pr_comment' | 'none'` (AC-24). */
   postAs: PostAs;
+  /** Agent slug selecting `agents/<slug>.yaml` (DEVDIGEST_AGENT); unset = single manifest. */
+  agentSlug?: string;
   /** Absolute path to write the `CiResultArtifact` JSON to. */
   resultPath: string;
   fetchImpl?: FetchLike;
@@ -90,7 +92,7 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
 
   try {
     // 1. Load + validate the manifest BEFORE it is used for anything (AC-20).
-    const manifest = loadManifest(deps.devdigestDir, { readFile, readDir });
+    const manifest = loadManifest(deps.devdigestDir, { readFile, readDir }, deps.agentSlug);
     const skills = loadSkillBodies(deps.devdigestDir, manifest.skills, readFile);
 
     // 2. Resolve CI context (PR number/title/body/repo) from env + event payload.
@@ -145,6 +147,14 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       durationMs,
       agent: manifest.name,
       prNumber: ctx.prNumber,
+      // Deterministic verdict from the gate event, never the model's (C11).
+      verdict:
+        payload.event === 'REQUEST_CHANGES'
+          ? 'request_changes'
+          : payload.event === 'APPROVE'
+            ? 'approve'
+            : 'comment',
+      blockers,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 

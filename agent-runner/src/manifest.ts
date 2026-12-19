@@ -77,7 +77,25 @@ export function loadAgentManifest(manifestPath: string, deps: FsDeps = {}): Agen
 }
 
 /** Convenience: locate + load + validate in one call. */
-export function loadManifest(devdigestDir: string, deps: FsDeps = {}): AgentManifest {
+export function loadManifest(
+  devdigestDir: string,
+  deps: FsDeps = {},
+  slug?: string,
+): AgentManifest {
+  if (slug) {
+    // Strict slug check: blocks path traversal (`../`, separators, dots).
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+      throw new RunnerError(`Invalid agent slug '${slug}' (expected /^[a-z0-9][a-z0-9-]*$/)`);
+    }
+    const slugPath = path.join(devdigestDir, 'agents', `${slug}.yaml`);
+    const readFile = deps.readFile ?? readFileSync;
+    try {
+      readFile(slugPath, 'utf8');
+    } catch {
+      throw new RunnerError(`Agent manifest not found: .devdigest/agents/${slug}.yaml`);
+    }
+    return loadAgentManifest(slugPath, deps);
+  }
   const manifestPath = findManifestPath(devdigestDir, deps);
   return loadAgentManifest(manifestPath, deps);
 }

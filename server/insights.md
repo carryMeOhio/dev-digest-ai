@@ -4,6 +4,12 @@ Non-obvious findings from working on `@devdigest/api`. Appended by the `engineer
 
 ## What Works
 
+### Check a CI artifact's size before downloading it
+**Date:** 2026-12-19
+**Evidence:** `server/src/adapters/github/octokit.ts:401`, `server/src/adapters/github/octokit.ts:409`
+
+Check `size_in_bytes` before the download, then filter `unzipSync` by each entry's `originalSize`. Oversized and zip-bomb artifacts are rejected in memory, with nothing written to disk.
+
 ## What Doesn't Work
 
 ### multi_agent_runs is declared but never written
@@ -145,6 +151,12 @@ Both the new body (`Closes #471`, plan path) and the seeded Intent card live ins
 
 `defaultNow()` is the transaction start time, so every `agent_runs` row created together by `createWithRuns` gets the same `ran_at`. The order the reviewer picked the agents in is stored in `agent_runs.multi_agent_position`; sort columns by it, never by `ran_at`.
 
+### The CI integration tests skip silently without the runner bundle
+**Date:** 2026-12-19
+**Evidence:** `server/test/ci.it.test.ts:12`
+
+`ci.it.test.ts` skips itself unless `agent-runner/dist/index.js` exists, because the export service reads that bundle. Run `cd agent-runner && pnpm build` first; otherwise a green run proves nothing about export.
+
 ## Tool & Library Notes
 
 ### Drizzle text(col, { enum }) emits plain text — no CHECK constraint
@@ -195,6 +207,12 @@ With the flag off and no persisted row, `getIndexState` returns `degraded` / `no
 
 A per-route `config: { rateLimit }` does nothing in an app built with the default `nodeEnv: 'test'`, so a 429 test passes or fails for the wrong reason. Build the app with a non-test `nodeEnv` (the multi-agent AC-5 test uses `production` and an unknown PR id so the requests 404 cheaply).
 
+### Drizzle can skip a migration from a parallel branch
+**Date:** 2026-12-19
+**Evidence:** `server/src/db/migrations/meta/_journal.json`
+
+Drizzle's migrator skips any migration whose timestamp is older than the last one applied. Two worktrees that each generate `0018` against one shared Postgres can therefore lose one of them silently. Renumber or regenerate at merge, and never apply a feature branch's migration to the shared dev DB.
+
 ## Recurring Errors & Fixes
 
 ## Session Notes
@@ -242,3 +260,9 @@ Today a failed derivation upserts an empty `failed` row over the last good one. 
 **Evidence:** `server/src/modules/context/run-context.ts:62`
 
 `resolveProjectContext` does `new ProjectContextService(container).getBudget(ws)` on every review run just to reuse the 8,000 fallback. It is cheap (the scan cache lives on the container, not the service), but it couples run pre-work to the whole HTTP-facing service. If the service grows constructor work, move the budget rule into `modules/context/helpers.ts` (pure) plus `ContextRepository.budgetSetting`, and call those from both places.
+
+### Should refresh drop CI runs whose PR head repo differs from the target repo?
+**Date:** 2026-12-19
+**Evidence:** `server/src/adapters/github/octokit.ts:376`
+
+With the `pull_request` trigger, a fork PR runs its own copy of the workflow, so it can remove the fork guard and upload a schema-valid but fake `devdigest-result`. It gets no secrets, so the impact is limited to misleading counts, cost and verdict in CI Runs. Filtering by head repo during refresh would close it.
