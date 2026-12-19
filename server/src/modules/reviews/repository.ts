@@ -103,7 +103,7 @@ export class ReviewRepository {
     return runRepo.deleteAgentRun(this.db, workspaceId, runId);
   }
 
-  /** Mark a still-running run as cancelled (no-op if it already finished). */
+  /** Mark a still-queued/running run as cancelled (no-op if it already finished). */
   cancelRunIfRunning(runId: string): Promise<boolean> {
     return runRepo.cancelRunIfRunning(this.db, runId);
   }
@@ -150,8 +150,16 @@ export class ReviewRepository {
     prId: string;
     provider: string | null;
     model: string | null;
+    status?: 'queued' | 'running';
+    multiAgentRunId?: string | null;
+    multiAgentPosition?: number | null;
   }): Promise<string> {
     return runRepo.createAgentRun(this.db, values);
+  }
+
+  /** Guarded start: queued → running; false if cancelled while queued. */
+  markRunStarted(runId: string): Promise<boolean> {
+    return runRepo.markRunStarted(this.db, runId);
   }
 
   completeAgentRun(
