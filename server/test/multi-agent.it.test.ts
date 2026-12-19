@@ -343,6 +343,40 @@ d('multi-agent review (Testcontainers pg)', () => {
     expect(est.concurrency).toBe(4);
   });
 
+  it('AC-25: estimates ignore CI runs, even when they are the most recent', async () => {
+    const pr = await mkPr();
+    const agent = await mkAgent('x');
+    const ciOnly = await mkAgent('y');
+    const base = Date.parse('2026-01-01T00:00:00Z');
+    const mk = (agentId: string, source: 'local' | 'ci', durationMs: number, costUsd: number, minute: number) =>
+      db.insert(t.agentRuns).values({
+        workspaceId,
+        agentId,
+        prId: source === 'ci' ? null : pr.id,
+        source,
+        status: 'done',
+        durationMs,
+        costUsd,
+        ranAt: new Date(base + minute * 60_000),
+      });
+    await mk(agent.id, 'local', 2000, 0.02, 1);
+    await mk(agent.id, 'local', 4000, 0.04, 2);
+    // five newer CI runs would fill the whole 5-run sample if they counted
+    for (let i = 0; i < 5; i++) await mk(agent.id, 'ci', 90_000, 1, 10 + i);
+    await mk(ciOnly.id, 'ci', 90_000, 1, 20);
+    const res = await app.inject({ method: 'GET', url: `/pulls/${pr.id}/agent-estimates` });
+    const est = AgentEstimates.parse(res.json());
+    const e = est.estimates.find((x) => x.agent_id === agent.id)!;
+    // would fail if: CI runs were averaged in or pushed local runs out of the sample
+    expect(e.sample_size).toBe(2);
+    expect(e.mean_duration_ms).toBe(3000);
+    expect(e.mean_cost_usd).toBeCloseTo(0.03, 6);
+    // would fail if: an agent that only ran in CI got a local estimate
+    const c = est.estimates.find((x) => x.agent_id === ciOnly.id)!;
+    expect(c.sample_size).toBe(0);
+    expect(c.mean_duration_ms).toBeNull();
+  });
+
   it('AC-16: the boot reaper fails queued and running rows; the multi-run derives failed', async () => {
     const pr = await mkPr();
     const a = await mkAgent('x');

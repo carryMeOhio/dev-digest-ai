@@ -167,7 +167,7 @@ export class MultiAgentRepository {
       .where(and(eq(t.multiAgentRuns.id, id), sql`${t.multiAgentRuns.finishedAt} is null`));
   }
 
-  /** Each workspace agent's last ESTIMATE_SAMPLE `done` runs across all PRs (AC-25). */
+  /** Each workspace agent's last ESTIMATE_SAMPLE `done` local runs across all PRs; CI runs are excluded (AC-25). */
   async estimateRows(
     workspaceId: string,
   ): Promise<{ agentId: string; durationMs: number | null; costUsd: number | null }[]> {
@@ -177,7 +177,7 @@ export class MultiAgentRepository {
         select agent_id, duration_ms, cost_usd,
                row_number() over (partition by agent_id order by ran_at desc) as rn
         from agent_runs
-        where workspace_id = ${workspaceId} and status = 'done' and agent_id is not null
+        where workspace_id = ${workspaceId} and status = 'done' and source = 'local' and agent_id is not null
       ) x
       where rn <= ${ESTIMATE_SAMPLE}
     `);
