@@ -159,5 +159,6 @@ Schema files are in `server/src/db/schema/`. The full schema is already defined 
 | `REPO_INTEL_ENABLED` | `true` | repo map context in reviews |
 | `EMBEDDINGS_ENABLED` | `false` | OpenAI embeddings; off = zero OpenAI calls |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
+| `MULTI_AGENT_CONCURRENCY` | `4` | max agents running at once per multi-agent run; integer 1–8, anything else falls back to 4 with a warning |
 
 API keys and `GITHUB_TOKEN` go through `SecretsProvider`, not `AppConfig`.

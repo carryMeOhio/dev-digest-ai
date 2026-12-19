@@ -6,7 +6,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Toggle, EmptyState } from "@devdigest/ui";
 import type { FindingRecord, Severity } from "@devdigest/shared";
-import { FindingCard } from "../FindingCard";
+import { FindingCard } from "@/components/findings/FindingCard";
 import { SeverityCounters } from "../SeverityCounters";
 import { SeverityFindingsModal } from "../SeverityFindingsModal";
 import { useFindingAction } from "@/lib/hooks/reviews";

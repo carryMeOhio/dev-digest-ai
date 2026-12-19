@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision, index } from 'drizzle-orm/pg-core';
 import { workspaces } from './core';
 import { agents } from './agents';
 import { pullRequests } from './pulls';
@@ -20,7 +20,12 @@ export const agentRuns = pgTable('agent_runs', {
   tokensOut: integer('tokens_out'),
   /** Measured (OpenRouter native) or estimated USD cost for this run; null = unknown model / no data. */
   costUsd: doublePrecision('cost_usd'),
+  /** queued | running | done | failed | cancelled */
   status: text('status'),
+  /** Set when the run belongs to a multi-agent run. */
+  multiAgentRunId: uuid('multi_agent_run_id').references(() => multiAgentRuns.id, { onDelete: 'set null' }),
+  /** Request order of this agent inside its multi-agent run. */
+  multiAgentPosition: integer('multi_agent_position'),
   /** Failure reason when status='failed' (LLM/API error, timeout, quota, …). */
   error: text('error'),
   source: text('source', { enum: ['local', 'ci'] }).notNull().default('local'),
@@ -30,7 +35,7 @@ export const agentRuns = pgTable('agent_runs', {
   score: integer('score'),
   /** Findings that tripped the agent's gate (severity ≥ ciFailOn). */
   blockers: integer('blockers'),
-});
+}, (t) => [index('agent_runs_multi_agent_run_id_idx').on(t.multiAgentRunId)]);
 
 /** Whole trace of one run as a SINGLE jsonb document. */
 export const runTraces = pgTable('run_traces', {
@@ -49,4 +54,6 @@ export const multiAgentRuns = pgTable('multi_agent_runs', {
     .notNull()
     .references(() => pullRequests.id, { onDelete: 'cascade' }),
   ranAt: timestamp('ran_at', { withTimezone: true }).defaultNow().notNull(),
+  /** Set when the executor finishes (or the boot reaper finalizes the run). */
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
 });

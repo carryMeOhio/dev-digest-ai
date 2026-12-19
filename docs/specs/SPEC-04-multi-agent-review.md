@@ -1,4 +1,4 @@
-# Spec: Multi-Agent Review | Spec ID: SPEC-04 | Status: approved
+# Spec: Multi-Agent Review | Spec ID: SPEC-04 | Status: implemented
 Supersedes: none (first spec for this area; it puts the unused `multi_agent_runs` table and the unused multi-agent contracts in `server/src/vendor/shared/contracts/observability.ts:22-86` to use, and replaces the unspecced "one agent or all" `RunReviewDropdown` behaviour)
 Module: cross-package · Packages touched: server, client, shared contracts (`server/src/vendor/shared` + `client/src/vendor/shared`); reviewer-core and mcp read-only · Designs: `feature-a-designs/1.png` (PR page "Pick agents to run"), `2.png` (Configure run, empty), `3.png` (Configure run, PR selected), `4.png` (Results, Columns), `5.png` (Results, Tabs + detail). These live in the session design folder supplied with the request · Reuses: review route and run executor with per-agent failure isolation (`server/src/modules/reviews/service.ts:103-138`, `run-executor.ts:135-162`), SSE replay buffer (`server/src/platform/sse.ts:21,62-66`), `RunTraceDrawer` + `LiveLogStream` (`client/src/app/repos/[repoId]/pulls/[number]/_components/RunTraceDrawer/RunTraceDrawer.tsx:36-49`, `client/src/vendor/ui/LiveLogStream.tsx:20`), `FindingCard` + finding actions (`FindingCard.tsx:72-113`, `server/src/modules/reviews/routes.ts:153-160`), eval-case conversion (SPEC-03, `server/src/modules/eval/routes.ts:37`), positional overlap rule (`server/src/modules/eval/scoring.ts:11-18`). Lesson tags not confirmed.
 
@@ -444,3 +444,26 @@ None. The user approved every recommended default (2026-12-19). The questions ar
 - ~~Q-10~~ resolved: a) Learn shown disabled with "Coming soon"; Reply hidden → AC-79, NG-2.
 - ~~Q-11~~ resolved: the PR picker lists all agents with enabled ones pre-checked, has Clear, "Run multi-agent review (N)" (disabled at 0) and "Configure agents…" → `/multi-agent?pr=`; inline live status kept plus a results link → AC-36 to AC-42.
 - ~~Q-12~~ resolved: per-column cancel through the existing route; 409 for a second active multi-run on the same PR; multi-run status derived from columns → AC-4, AC-15, AC-17, AC-71.
+
+## Verification
+Status set to `implemented` on 2026-12-19 after the final plan-verifier run (`docs/plans/PLAN-04/reports/final-with-tests.md`, VERIFIED_WITH_GAPS). The user accepted the gaps below in chat.
+
+**Verified by** (feature-level map; ACs per test file are in each file's `// Covers:` block and in `docs/plans/PLAN-04/reports/tests.md`):
+
+| Area | ACs / NFRs | Tests |
+|------|-----------|-------|
+| Contracts, config, helpers, grouping | AC-2, AC-9, AC-10, AC-15, AC-21, AC-22, AC-26, AC-27, AC-29–AC-35, AC-102, EC-12, NFR-2 (soft benchmark), NFR-12 | `server/test/multi-agent-{contracts,config,helpers,grouping}.test.ts`, `server/test/shared-parity.test.ts` |
+| Capped executor, service logs | AC-8, AC-11–AC-14, AC-17, NFR-1, NFR-5, NFR-10 | `server/test/multi-agent-executor.test.ts`, `server/test/multi-agent-service.test.ts` |
+| Routes, DB, boot reaper, isolation | AC-1–AC-7, AC-16, AC-18–AC-20, AC-23–AC-26, AC-28, NFR-3, NFR-6, REC9 regression | `server/test/multi-agent.it.test.ts` (Docker) |
+| Picker, nav, RunHistory | AC-36–AC-40, AC-42–AC-46, AC-85, queued row, NFR-9 (names) | `RunReviewDropdown.test.tsx`, `client/src/vendor/ui/nav.test.ts`, `RunHistory.test.tsx` |
+| Configure run | AC-45–AC-60 | `ConfigureRunView.test.tsx`, `ConfigureRunView/helpers.test.ts` |
+| Results page | AC-61–AC-76, AC-78–AC-90, AC-95–AC-99, NFR-4, NFR-8, NFR-9, NFR-11, EC-28 | `MultiAgentResultsView.test.tsx`, `MultiAgentResultsView/helpers.test.ts` |
+| Hooks, import boundary | AC-100, `multiRunActiveId` | `client/src/lib/hooks/multi-agent.test.tsx`, `client/src/app/multi-agent/import-boundary.test.ts` |
+
+**Known coverage gaps (accepted):**
+- NFR-2: the timed `GET` (10 × 50 findings) is not written; only the soft grouping benchmark exists.
+- AC-41: live status on the PR page after a multi start is not asserted (`RunStatus` / `LiveLogStream`).
+- AC-77: no hook-level test that a finding action invalidates `["pulls"]` and the multi-run key.
+- AC-91–AC-94: drawer internals are mocked in the results test; no multi-run-specific assertion.
+- NFR-9: reduced-motion behaviour is implemented but untested.
+- AC-101 and e2e flow `13-multi-agent.flow.json`: not run (`./scripts/e2e.sh`); the flow's `<select>` option-label matching is unverified.
