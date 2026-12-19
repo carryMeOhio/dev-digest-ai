@@ -109,6 +109,14 @@ Only `@testing-library/react` and `jest-dom` are dependencies, so `import userEv
 
 Symbol names, file paths and endpoint strings are untrusted and `MermaidDiagram` injects the SVG with `innerHTML`. Quote every label and escape with mermaid entity codes (`#quot; #lt; #gt; #96; #124; #35;`), doing `#` first because every code starts with `#`; turn newlines into spaces; cap the length before escaping so an entity is never cut in half; use generated ids (`n0`, `n1`), never text-derived ones. `mermaid-parse.test.ts` pins that hostile labels still pass `mermaid.parse` on 11.17.2.
 
+### `pnpm test -- <file>` runs the whole suite; the kit has no checkbox menu or arrow-key tabs
+**Date:** 2026-12-19
+**Evidence:** `client/src/app/repos/[repoId]/pulls/[number]/_components/RunReviewDropdown/RunReviewDropdown.tsx`, `client/src/app/multi-agent/[multiRunId]/_components/TabsView/TabsView.tsx`
+
+- `pnpm test -- <file>` does not narrow the run in `client/` (about 3.5 minutes for every file). Use `pnpm exec vitest run <pattern>` for one file.
+- The kit `Dropdown` items are click-to-act, so a checkbox picker needs its own popover (see `RunReviewDropdown`).
+- The kit `Tabs` has no arrow-key support; `TabsView` keeps a local roving `tabIndex` and moves it on ArrowLeft/ArrowRight.
+
 ## Recurring Errors & Fixes
 
 ## Session Notes

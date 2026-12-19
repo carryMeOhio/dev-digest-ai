@@ -1,11 +1,11 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../../db/client.js';
 import * as t from '../../../db/schema.js';
 import type { RunSummary, RunTrace } from '@devdigest/shared';
 
 // ---- in-flight / history --------------------------------------------------
 
-/** In-flight runs for a PR (status='running') — the server-side source of
+/** In-flight runs for a PR (status='queued'|'running') — the server-side source of
  *  truth for "which agents are running now". Joined with the agent name. */
 export async function activeRunsForPull(
   db: Db,
@@ -25,7 +25,7 @@ export async function activeRunsForPull(
       and(
         eq(t.agentRuns.workspaceId, workspaceId),
         eq(t.agentRuns.prId, prId),
-        eq(t.agentRuns.status, 'running'),
+        inArray(t.agentRuns.status, ['queued', 'running']),
       ),
     );
   return rows.map((r) => ({
@@ -112,12 +112,12 @@ export async function deleteAgentRun(
   return rows.length > 0;
 }
 
-/** Mark a still-running run as cancelled (no-op if it already finished). */
+/** Mark a still-queued/running run as cancelled (no-op if it already finished). */
 export async function cancelRunIfRunning(db: Db, runId: string): Promise<boolean> {
   const rows = await db
     .update(t.agentRuns)
     .set({ status: 'cancelled' })
-    .where(and(eq(t.agentRuns.id, runId), eq(t.agentRuns.status, 'running')))
+    .where(and(eq(t.agentRuns.id, runId), inArray(t.agentRuns.status, ['queued', 'running'])))
     .returning({ id: t.agentRuns.id });
   return rows.length > 0;
 }
@@ -128,14 +128,24 @@ export async function reapStaleRunningRuns(db: Db): Promise<number> {
   const rows = await db
     .update(t.agentRuns)
     .set({ status: 'failed' })
-    .where(eq(t.agentRuns.status, 'running'))
+    .where(inArray(t.agentRuns.status, ['queued', 'running']))
     .returning({ id: t.agentRuns.id });
+  // Finalize multi-agent runs that have no in-flight column left.
+  await db
+    .update(t.multiAgentRuns)
+    .set({ finishedAt: sql`now()` })
+    .where(
+      and(
+        isNull(t.multiAgentRuns.finishedAt),
+        sql`not exists (select 1 from agent_runs ar where ar.multi_agent_run_id = ${t.multiAgentRuns.id} and ar.status in ('queued','running'))`,
+      ),
+    );
   return rows.length;
 }
 
 // ---- observability: agent_runs + run_traces -------------------------------
 
-/** Create an agent_runs row in `running` state; returns its id (= the runId). */
+/** Create an agent_runs row (default `running`, or `queued` for multi-agent); returns its id (= the runId). */
 export async function createAgentRun(
   db: Db,
   values: {
@@ -144,6 +154,9 @@ export async function createAgentRun(
     prId: string;
     provider: string | null;
     model: string | null;
+    status?: 'queued' | 'running';
+    multiAgentRunId?: string | null;
+    multiAgentPosition?: number | null;
   },
 ): Promise<string> {
   const [row] = await db
@@ -154,11 +167,23 @@ export async function createAgentRun(
       prId: values.prId,
       provider: values.provider,
       model: values.model,
-      status: 'running',
+      status: values.status ?? 'running',
+      multiAgentRunId: values.multiAgentRunId ?? null,
+      multiAgentPosition: values.multiAgentPosition ?? null,
       source: 'local',
     })
     .returning({ id: t.agentRuns.id });
   return row!.id;
+}
+
+/** Guarded start: queued → running. False when the run was cancelled while queued. */
+export async function markRunStarted(db: Db, runId: string): Promise<boolean> {
+  const rows = await db
+    .update(t.agentRuns)
+    .set({ status: 'running', ranAt: sql`now()` })
+    .where(and(eq(t.agentRuns.id, runId), eq(t.agentRuns.status, 'queued')))
+    .returning({ id: t.agentRuns.id });
+  return rows.length > 0;
 }
 
 export async function completeAgentRun(
@@ -195,7 +220,7 @@ export async function completeAgentRun(
       blockers: values.blockers ?? null,
       error: values.error ?? null,
     })
-    .where(eq(t.agentRuns.id, runId));
+    .where(and(eq(t.agentRuns.id, runId), inArray(t.agentRuns.status, ['queued', 'running'])));
 }
 
 /** Persist the WHOLE run log as ONE document. PK = runId → agent_runs. */

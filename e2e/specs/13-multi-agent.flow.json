@@ -1,0 +1,22 @@
+{
+  "name": "Multi-agent review: Configure run page and PR-page agent picker",
+  "description": "Opens the Multi-Agent Review item from the sidebar, confirms the Configure run placeholder, picks PR #482 and confirms the seeded agents render with 'No past runs — no estimate' (the seed has no agent runs). Then opens PR #482 and confirms the Run Review button opens the 'Pick agents to run' popover. No run is started: the hermetic stack has no LLM and the seed must stay read-only. Same only-repo precondition as flows 02/04/05 (PR #482 in the first repo, freshly-seeded DB; see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Multi-Agent Review", "click"], "label": "click the Multi-Agent Review sidebar item" },
+    { "cmd": ["wait", "--url", "/multi-agent"], "label": "navigate to the Configure run route" },
+    { "cmd": ["wait", "--text", "Pick a pull request first"], "label": "step 2 shows the pick-a-PR placeholder" },
+    { "cmd": ["select", "#multi-agent-pr", "#482 · Add rate limiting to public API endpoints"], "label": "select PR #482" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "agents and estimates settle" },
+    { "cmd": ["wait", "--text", "Security Reviewer"], "label": "seeded agent card is visible" },
+    { "cmd": ["wait", "--text", "No past runs — no estimate"], "label": "seeded agents have no estimate" },
+    { "cmd": ["open", "{BASE}/"], "label": "return to the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
+    { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Run Review"], "label": "open the agent picker" },
+    { "cmd": ["wait", "--text", "Pick agents to run"], "label": "picker lists the seeded agents as checkboxes" }
+  ]
+}

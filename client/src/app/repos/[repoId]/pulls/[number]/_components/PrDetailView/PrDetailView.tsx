@@ -19,7 +19,7 @@ import { PrDetailHeader } from "../PrDetailHeader";
 import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
-import RunTraceDrawer from "../RunTraceDrawer";
+import RunTraceDrawer from "@/components/run-trace/RunTraceDrawer";
 import { usePrDetailData } from "./usePrDetailData";
 import { findRun, tabUpdates } from "./helpers";
 
