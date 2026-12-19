@@ -4,6 +4,12 @@ Non-obvious findings from working on `@devdigest/api`. Appended by the `engineer
 
 ## What Works
 
+### Check a CI artifact's size before downloading it
+**Date:** 2026-12-19
+**Evidence:** `server/src/adapters/github/octokit.ts:401`, `server/src/adapters/github/octokit.ts:409`
+
+Check `size_in_bytes` before the download, then filter `unzipSync` by each entry's `originalSize`. Oversized and zip-bomb artifacts are rejected in memory, with nothing written to disk.
+
 ## What Doesn't Work
 
 ### multi_agent_runs is declared but never written
@@ -11,6 +17,8 @@ Non-obvious findings from working on `@devdigest/api`. Appended by the `engineer
 **Evidence:** `server/src/db/schema/runs.ts:41`
 
 The `multi_agent_runs` table and the `agent_runs.multi_agent_run_id` concept are declared for a future milestone but no code writes to them, and `agent_runs` has no FK linking back. Treat the table as absent when aggregating cross-agent data — group by (`pr_id`, `agent_id`) on `agent_runs` directly. Adding a proper batch ID is a pending refactor, not a quick workaround.
+
+> **Superseded 2026-12-19:** SPEC-04 now writes `multi_agent_runs`, and `agent_runs.multi_agent_run_id` is a real nullable FK (migration `0018`). Aggregate cross-agent data through `multi_agent_run_id` (see `server/src/modules/multi-agent/`), not by grouping on (`pr_id`, `agent_id`).
 
 ### PR-list score from the single newest review masks failing agents
 **Date:** 2026-11-22
@@ -35,6 +43,20 @@ A skill body is an instruction the user vetted and switched on, so it is joined 
 **Evidence:** `reviewer-core/src/prompt.ts:33`, `server/test/prompt-callers.test.ts:20`, `server/test/prompt-structured.test.ts:19`
 
 When an exported reviewer-core type changes shape (e.g. `PromptParts.specs` went `string[]` → `{ path, content }[]`), a caller audit over `server/src` misses `server/test/*` fixtures that build prompts directly; they crash at runtime (`reading 'replaceAll'` inside `wrapUntrusted`) and still typecheck if the fixture is loosely typed. `vitest related` run inside reviewer-core never reaches server tests that import it through the path alias, so grep `server/test` as well and run the server tests that import `platform/prompt` before calling the change done.
+
+### Cancel state lives in the DB, not in the RunBus
+**Date:** 2026-12-19
+**Evidence:** `server/src/platform/sse.ts:72`, `server/src/modules/reviews/repository/run.repo.ts:180`, `server/src/modules/reviews/repository/run.repo.ts:223`
+
+- `RunBus.complete()` deletes the cancel flag, and `cancelRun` calls it straight after the DB update, so a queued run can't be skipped by checking `runBus.isCancelled`. Starting a queued run is a guarded `UPDATE … WHERE status='queued'` (`markRunStarted`); zero rows means skip.
+- `completeAgentRun` only updates rows still `queued`/`running`. Without that guard a run cancelled while executing is later overwritten with `done`/`failed`; this also applies to single runs.
+
+### Worktrees sharing one Postgres: the boot reaper and migration numbers collide
+**Date:** 2026-12-19
+**Evidence:** `server/src/app.ts:72`, `server/src/modules/reviews/repository/run.repo.ts:131`, `server/src/db/migrations/0018_tearful_mentor.sql`
+
+- The boot reaper assumes one API instance per DB and fails every `queued`/`running` row, so starting the API in one worktree fails the other worktree's in-flight runs.
+- Two branches that each generate `0018` from `0017` can't both be applied blindly: drizzle's migrator skips a migration whose `when` timestamp is older than the latest applied one, so the wrong order silently drops one. The branch that merges second regenerates its migration.
 
 ## Codebase Patterns
 
@@ -123,6 +145,18 @@ Both the new body (`Closes #471`, plan path) and the seeded Intent card live ins
 - `MAX_CALLERS_PER_SYMBOL` (20) is applied as one `callers.slice(...)` over the whole rank-sorted list, not per symbol, so a changed symbol whose callers all rank low can show 0 callers. `BlastResult.truncated` (`callers.length > cap`) was added so consumers can say so; infer nothing from `length === 20`.
 - The persistent path returns `degraded: false` even when the index is `partial`, and `BFS_DEPTH` is not used (blast is one hop). "Partial index" must come from `GET /repos/:id/index-state`; the UI and the MCP tool both read it separately.
 
+### Rows inserted in one transaction share `now()`: keep request order in a column
+**Date:** 2026-12-19
+**Evidence:** `server/src/db/schema/runs.ts`, `server/src/modules/multi-agent/repository.ts:93`
+
+`defaultNow()` is the transaction start time, so every `agent_runs` row created together by `createWithRuns` gets the same `ran_at`. The order the reviewer picked the agents in is stored in `agent_runs.multi_agent_position`; sort columns by it, never by `ran_at`.
+
+### The CI integration tests skip silently without the runner bundle
+**Date:** 2026-12-19
+**Evidence:** `server/test/ci.it.test.ts:12`
+
+`ci.it.test.ts` skips itself unless `agent-runner/dist/index.js` exists, because the export service reads that bundle. Run `cd agent-runner && pnpm build` first; otherwise a green run proves nothing about export.
+
 ## Tool & Library Notes
 
 ### Drizzle text(col, { enum }) emits plain text — no CHECK constraint
@@ -166,6 +200,18 @@ With the flag off and no persisted row, `getIndexState` returns `degraded` / `no
 **Evidence:** `server/test/routes-smoke.test.ts`, `server/vitest.config.ts:14`
 
 `pnpm exec vitest related --run src/modules/blast-radius/service.ts` selected 19 files (46 s) including `*.it.test.ts`, because tests that call `buildApp()` import every module. Always add `--exclude '**/*.it.test.ts'` for narrow checks unless DB code changed (→ 4 files, 2 s). In non-TTY runs the default reporter is already compact, so `--reporter=dot` saves nothing; bound output with `| tail -n N`.
+
+### `@fastify/rate-limit` is only registered outside the test env
+**Date:** 2026-12-19
+**Evidence:** `server/src/app.ts:118`, `server/test/multi-agent.it.test.ts`
+
+A per-route `config: { rateLimit }` does nothing in an app built with the default `nodeEnv: 'test'`, so a 429 test passes or fails for the wrong reason. Build the app with a non-test `nodeEnv` (the multi-agent AC-5 test uses `production` and an unknown PR id so the requests 404 cheaply).
+
+### Drizzle can skip a migration from a parallel branch
+**Date:** 2026-12-19
+**Evidence:** `server/src/db/migrations/meta/_journal.json`
+
+Drizzle's migrator skips any migration whose timestamp is older than the last one applied. Two worktrees that each generate `0018` against one shared Postgres can therefore lose one of them silently. Renumber or regenerate at merge, and never apply a feature branch's migration to the shared dev DB.
 
 ## Recurring Errors & Fixes
 
@@ -214,3 +260,9 @@ Today a failed derivation upserts an empty `failed` row over the last good one. 
 **Evidence:** `server/src/modules/context/run-context.ts:62`
 
 `resolveProjectContext` does `new ProjectContextService(container).getBudget(ws)` on every review run just to reuse the 8,000 fallback. It is cheap (the scan cache lives on the container, not the service), but it couples run pre-work to the whole HTTP-facing service. If the service grows constructor work, move the budget rule into `modules/context/helpers.ts` (pure) plus `ContextRepository.budgetSetting`, and call those from both places.
+
+### Should refresh drop CI runs whose PR head repo differs from the target repo?
+**Date:** 2026-12-19
+**Evidence:** `server/src/adapters/github/octokit.ts:376`
+
+With the `pull_request` trigger, a fork PR runs its own copy of the workflow, so it can remove the fork guard and upload a schema-valid but fake `devdigest-result`. It gets no secrets, so the impact is limited to misleading counts, cost and verdict in CI Runs. Filtering by head repo during refresh would close it.

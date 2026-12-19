@@ -64,6 +64,21 @@ describe("RunHistory — outcome badge", () => {
     expect(screen.queryByText(/blockers/)).not.toBeInTheDocument();
   });
 
+  it("a queued run reads 'Queued' and offers no delete button (even when onDelete is given)", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+        <RunHistory
+          runs={[run({ status: "queued", score: null, blockers: null })]}
+          onOpenTrace={() => {}}
+          onDelete={() => {}}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("Queued")).toBeInTheDocument();
+    // would fail if a queued run could be deleted
+    expect(screen.queryByRole("button", { name: messages.timeline.deleteRun })).not.toBeInTheDocument();
+  });
+
   it("a failed run reads 'error'", () => {
     renderRuns([run({ status: "failed", error: "boom", score: null, blockers: null })]);
     expect(screen.getByText("error")).toBeInTheDocument();

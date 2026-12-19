@@ -137,6 +137,24 @@ export class ReviewService {
     return { runs, reviews: [] };
   }
 
+  /**
+   * Execute pre-created `queued` runs (multi-agent) with a concurrency cap.
+   * Returns the executor promise (not swallowed); the caller chains the finish log.
+   */
+  async runQueuedJobs(
+    workspaceId: string,
+    prId: string,
+    jobs: { agent: AgentRow; runId: string }[],
+    opts: { concurrency: number },
+    logger?: Logger,
+  ): Promise<void> {
+    const pull = await this.repo.getPull(workspaceId, prId);
+    if (!pull) throw new NotFoundError('Pull request not found');
+    const repo = await this.repo.getRepo(pull.repoId);
+    if (!repo) throw new NotFoundError('Repo not found');
+    await this.executor.executeRuns(workspaceId, pull, repo, jobs, logger, { concurrency: opts.concurrency });
+  }
+
   private publish(runId: string, kind: RunEventKind, msg: string, data?: unknown) {
     return this.container.runBus.publish(runId, kind, msg, data);
   }

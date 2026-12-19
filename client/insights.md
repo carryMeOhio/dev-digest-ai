@@ -74,6 +74,12 @@ The body wrapper is `{ flex: 1, overflow: "auto" }` with no padding, so form fie
 
 `repeat(auto-fill, minmax(min(100%, 420px), 1fr))` collapses to one column on narrow screens and reserves the right slot for the future Blast Radius card. `auto-fit` would stretch the single Intent card to full width.
 
+### Kit ErrorState hardcodes "Retry"
+**Date:** 2026-12-19
+**Evidence:** `client/src/vendor/ui/primitives/ErrorState.tsx:5`, `client/src/app/agents/[id]/_components/AgentEditor/_components/CiTab/_components/ExportWizard/ExportWizard.tsx:110`
+
+The vendored `ErrorState` label is fixed to "Retry". When a spec requires other wording (SPEC-05 says "Try again"), render a local button with the i18n string instead of editing the kit.
+
 ## Tool & Library Notes
 
 ### Number.toPrecision(n) switches to scientific notation below ~1e-6
@@ -108,6 +114,14 @@ Only `@testing-library/react` and `jest-dom` are dependencies, so `import userEv
 **Evidence:** `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/_components/BlastRadiusCard/helpers.ts:5`, `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/_components/BlastRadiusCard/helpers.ts:18`
 
 Symbol names, file paths and endpoint strings are untrusted and `MermaidDiagram` injects the SVG with `innerHTML`. Quote every label and escape with mermaid entity codes (`#quot; #lt; #gt; #96; #124; #35;`), doing `#` first because every code starts with `#`; turn newlines into spaces; cap the length before escaping so an entity is never cut in half; use generated ids (`n0`, `n1`), never text-derived ones. `mermaid-parse.test.ts` pins that hostile labels still pass `mermaid.parse` on 11.17.2.
+
+### `pnpm test -- <file>` runs the whole suite; the kit has no checkbox menu or arrow-key tabs
+**Date:** 2026-12-19
+**Evidence:** `client/src/app/repos/[repoId]/pulls/[number]/_components/RunReviewDropdown/RunReviewDropdown.tsx`, `client/src/app/multi-agent/[multiRunId]/_components/TabsView/TabsView.tsx`
+
+- `pnpm test -- <file>` does not narrow the run in `client/` (about 3.5 minutes for every file). Use `pnpm exec vitest run <pattern>` for one file.
+- The kit `Dropdown` items are click-to-act, so a checkbox picker needs its own popover (see `RunReviewDropdown`).
+- The kit `Tabs` has no arrow-key support; `TabsView` keeps a local roving `tabIndex` and moves it on ArrowLeft/ArrowRight.
 
 ## Recurring Errors & Fixes
 
