@@ -103,7 +103,7 @@ A reviewer who wants several perspectives on a PR today has two options: run eve
   Verify: it — delete the agent (`agent_id` set null) → the column `agent_name` is "Deleted agent".
 
 ### Estimates (server)
-- AC-25 [Event] (US-2): WHEN a client requests `GET /pulls/:id/agent-estimates`, the API shall return the concurrency cap and one `AgentRunEstimate` per workspace agent. Each estimate has the mean duration of that agent's last 5 `done` runs across all PRs, the mean cost, the sample size, and the summary of the agent's latest review on this PR (Q-8).
+- AC-25 [Event] (US-2): WHEN a client requests `GET /pulls/:id/agent-estimates`, the API shall return the concurrency cap and one `AgentRunEstimate` per workspace agent. Each estimate has the mean duration of that agent's last 5 `done` local runs across all PRs (CI runs, `source='ci'`, are excluded), the mean cost, the sample size, and the summary of the agent's latest review on this PR (Q-8).
   Verify: it — insert 7 done runs for one agent with known durations → the mean covers only the latest 5; the sample size is 5.
 - AC-26 [Unwanted] (US-2): IF an agent has no `done` runs, THEN the API shall return sample size 0 and null mean duration and mean cost for it.
   Verify: it — seeded agents (no `agent_runs` in the seed) → sample 0, nulls.

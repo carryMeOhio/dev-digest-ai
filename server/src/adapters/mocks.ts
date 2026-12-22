@@ -16,6 +16,8 @@ import type {
   PrReviewComment,
   OpenPrPayload,
   CommitFilesPayload,
+  WorkflowRunSummary,
+  RunArtifactResult,
   IssueMeta,
   GitClient,
   CloneOptions,
@@ -143,6 +145,13 @@ export interface MockGitHubOptions {
   comments?: PrReviewComment[];
   /** Repo files served by getFileContent, keyed by repo-relative path. */
   files?: Record<string, string>;
+  /** Overrides findOpenPr (null = no open PR). */
+  openPr?: { url: string } | null;
+  commitError?: Error;
+  prError?: Error;
+  workflowRuns?: WorkflowRunSummary[];
+  artifacts?: Record<number, RunArtifactResult>;
+  listRunsError?: Error;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -150,6 +159,8 @@ export class MockGitHubClient implements GitHubClient {
   public openedPrs: OpenPrPayload[] = [];
   public committed: CommitFilesPayload[] = [];
   public createdComments: CreateReviewCommentInput[] = [];
+  public workflowRunQueries: { repo: RepoRef; workflowFile: string }[] = [];
+  public artifactFetches: { runId: number; name: string }[] = [];
 
   constructor(private opts: MockGitHubOptions = {}) {}
 
@@ -234,16 +245,35 @@ export class MockGitHubClient implements GitHubClient {
   }
 
   async openPullRequest(_repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string }> {
+    if (this.opts.prError) throw this.opts.prError;
     this.openedPrs.push(payload);
     return { url: 'https://github.com/mock/mock/pull/1' };
   }
 
   async commitFiles(_repo: RepoRef, payload: CommitFilesPayload): Promise<{ branch: string }> {
+    if (this.opts.commitError) throw this.opts.commitError;
     this.committed.push(payload);
     return { branch: payload.branch };
   }
 
+  async listWorkflowRuns(repo: RepoRef, workflowFile: string): Promise<WorkflowRunSummary[]> {
+    this.workflowRunQueries.push({ repo, workflowFile });
+    if (this.opts.listRunsError) throw this.opts.listRunsError;
+    return this.opts.workflowRuns ?? [];
+  }
+
+  async getRunArtifact(
+    _repo: RepoRef,
+    runId: number,
+    name: string,
+    _opts: { maxBytes: number },
+  ): Promise<RunArtifactResult> {
+    this.artifactFetches.push({ runId, name });
+    return this.opts.artifacts?.[runId] ?? { kind: 'missing' };
+  }
+
   async findOpenPr(_repo: RepoRef, branch: string): Promise<{ url: string } | null> {
+    if (this.opts.openPr !== undefined) return this.opts.openPr;
     const pr = this.openedPrs.find((p) => p.head === branch);
     return pr ? { url: 'https://github.com/mock/mock/pull/1' } : null;
   }

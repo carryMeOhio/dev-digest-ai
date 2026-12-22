@@ -138,7 +138,22 @@ export interface CommitFilesPayload {
   base: string;
   message: string;
   files: CommitFile[];
+  /** Parent the commit on `base`'s head even if `branch` already exists. */
+  resetToBase?: boolean;
 }
+
+export interface WorkflowRunSummary {
+  id: number;
+  url: string;
+  conclusion: string | null;
+  ranAt: string;
+  prNumber: number | null;
+}
+
+export type RunArtifactResult =
+  | { kind: 'ok'; text: string }
+  | { kind: 'missing' }
+  | { kind: 'too_large' };
 
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
@@ -174,6 +189,15 @@ export interface GitHubClient {
   ): Promise<{ path: string; content: string; size: number } | null>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
+  /** Completed runs of one workflow file, newest first, at most 30. */
+  listWorkflowRuns(repo: RepoRef, workflowFile: string): Promise<WorkflowRunSummary[]>;
+  /** Download one named artifact of a run and return its `devdigest-result.json` text. */
+  getRunArtifact(
+    repo: RepoRef,
+    runId: number,
+    name: string,
+    opts: { maxBytes: number },
+  ): Promise<RunArtifactResult>;
 }
 
 // ---------- Git (simple-git, heavy) ----------

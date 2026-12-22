@@ -12,6 +12,7 @@ This repo has layered docs — load only what the current task needs.
 | `client/CLAUDE.md` | Working on the Next.js UI: pages, components, hooks, client tests |
 | `reviewer-core/CLAUDE.md` | Working on the review engine: prompt, grounding, structured output, LLM |
 | `mcp/CLAUDE.md` | Working on the local MCP server (tools, token budget, stdio rules) |
+| `agent-runner/CLAUDE.md` | Working on the bundled CI runner shipped in Export to CI PRs (manifest loading, posting, result artifact, ncc build) |
 | `e2e/CLAUDE.md` | Writing or debugging browser e2e flows |
 | `<package>/insights.md` | Debugging something unexpected, making a non-obvious design decision, or wondering "why does this work this way?" in that package |
 | `<package>/docs/` | Deeper architecture diagrams or decision records for that package (add here as the project grows) |
@@ -32,7 +33,7 @@ The root CLAUDE.md (this file) is always loaded. Package-level files are opt-in 
 
 ## Project overview
 
-DevDigest is a local-first AI pull-request review tool. It is **not a monorepo workspace** — five independent packages share code only through TypeScript path aliases, not published modules.
+DevDigest is a local-first AI pull-request review tool. It is **not a monorepo workspace** — six independent packages share code only through TypeScript path aliases, not published modules.
 
 | Package | Folder | Port |
 |---------|--------|------|
@@ -41,6 +42,7 @@ DevDigest is a local-first AI pull-request review tool. It is **not a monorepo w
 | `@devdigest/reviewer-core` | `reviewer-core/` | — |
 | `@devdigest/e2e` | `e2e/` | — |
 | `@devdigest/mcp` | `mcp/` | stdio |
+| `@devdigest/agent-runner` | `agent-runner/` | — (ncc-bundled; runs in target repos' GitHub Actions) |
 | `@devdigest/shared` | `server/src/vendor/shared` | — |
 
 `reviewer-core` is consumed by the server as TypeScript source via a tsconfig path alias (`@devdigest/reviewer-core` → `../reviewer-core/src`). It never emits JS.

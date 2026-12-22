@@ -54,6 +54,7 @@ Next free ID = highest `SPEC-NN` below + 1. `SPEC-00` is reserved for the exampl
 | SPEC-02 | PR Brief | cross-package | implemented | [docs/specs/SPEC-02-pr-brief.md](SPEC-02-pr-brief.md) | none |
 | SPEC-03 | User Evals | cross-package | approved | [docs/specs/SPEC-03-user-evals.md](SPEC-03-user-evals.md) | none |
 | SPEC-04 | Multi-Agent Review | cross-package | implemented | [docs/specs/SPEC-04-multi-agent-review.md](SPEC-04-multi-agent-review.md) | none |
+| SPEC-05 | Export to CI | cross-package | approved | [docs/specs/SPEC-05-export-to-ci.md](SPEC-05-export-to-ci.md) | none |
 
 ## Evaluating spec-creator
 

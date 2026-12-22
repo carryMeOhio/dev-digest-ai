@@ -30,6 +30,7 @@ Where DevDigest documentation lives and how to decide where a new page goes. The
 | [`features/pr-brief.md`](features/pr-brief.md) | PR Brief: on-demand, stored summary, risk areas and review focus on the Overview tab, with deep links to Files changed (server + client) |
 | [`features/user-evals.md`](features/user-evals.md) | User Evals: turn triaged findings into frozen eval cases, run an agent's snapshotted config over them, score deterministically, compare runs, Eval Dashboard (server + client) |
 | [`features/multi-agent-review.md`](features/multi-agent-review.md) | Multi-Agent Review: run 2-10 agents on a PR in parallel under one multi-run, estimates, Columns/Tabs results and deterministic disagreement groups (server + client) |
+| [`features/export-to-ci.md`](features/export-to-ci.md) | Export to CI: four-step wizard deploys an agent to GitHub Actions through a `devdigest/ci` PR (or zip); Refresh ingests CI results into the CI Runs page and the agent's CI tab (server + client + agent-runner) |
 | [`features/smart-diff.md`](features/smart-diff.md) | Smart Diff: role-grouped Files changed tab with inline findings (server + client) |
 | [`agent-prompts/`](agent-prompts/README.md) | The reviewer-agent prompts that are stored in the DB, plus guidance on writing them. The `*-reviewer.md` files mirror `agents.system_prompt`. To change one, edit the file **and** `PUT /agents/:id`. Treat them as data, not prose. |
 | [`agent-prompts/choosing-a-model.md`](agent-prompts/choosing-a-model.md) | Guide to choosing a model per agent |
