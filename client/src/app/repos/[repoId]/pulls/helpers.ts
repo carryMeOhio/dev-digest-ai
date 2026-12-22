@@ -1,4 +1,3 @@
-import type { FindingRecord } from "@devdigest/shared";
 import {
   ALL_STATUSES,
   OPEN_STATUSES,
@@ -41,14 +40,7 @@ export function statusColor(pr: PrMeta, base: string): string {
   return base;
 }
 
-/** A finding's location: "file:12", or "file:12–18" for a range. */
-export function formatFindingLocation(
-  f: Pick<FindingRecord, "file" | "start_line" | "end_line">,
-): string {
-  return f.end_line && f.end_line !== f.start_line
-    ? `${f.file}:${f.start_line}–${f.end_line}`
-    : `${f.file}:${f.start_line}`;
-}
+export { formatFindingLocation } from "@/lib/format";
 
 /**
  * The PR list as shown: filtered by status (unless "all") and by a free-text

@@ -21,6 +21,16 @@ describe("sidebar nav: Project Context (AC-18)", () => {
     expect(activeKeyFor("/eval/agent-1")).toBe("eval");
   });
 
+  it("AC-85: GLOBAL section has a Multi-Agent Review item at /multi-agent, active on every /multi-agent path", () => {
+    const g = NAV.find((x) => x.section === "GLOBAL")!;
+    const item = g.items.find((i) => i.href === "/multi-agent")!;
+    expect(item).toBeDefined();
+    expect(item.label).toBe("Multi-Agent Review");
+    // would fail if the item were not highlighted on the results or configure routes
+    expect(activeKeyFor("/multi-agent")).toBe(item.key);
+    expect(activeKeyFor("/multi-agent/x")).toBe(item.key);
+  });
+
   it("highlights the item on the context route", () => {
     expect(activeKeyFor("/repos/r1/context")).toBe("context");
   });

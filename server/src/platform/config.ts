@@ -26,6 +26,8 @@ const EnvSchema = z.object({
   // Note: even when on, sections only populate once the repo is indexed; an
   // unindexed repo degrades gracefully. Per-agent override: agents.repo_intel.
   REPO_INTEL_ENABLED: z.string().optional(),
+  // Max agents running at once inside one multi-agent run (integer 1-8, default 4).
+  MULTI_AGENT_CONCURRENCY: z.string().optional(),
   API_PORT: z.coerce.number().int().default(3001),
   // S2 (security hardening) — the API has no authentication, so it
   // binds to loopback by default. Binding anything wider (e.g. 0.0.0.0 inside
@@ -75,13 +77,35 @@ export type AppConfig = {
    * EXACTLY like the ripgrep-only baseline.
    */
   repoIntelEnabled: boolean;
+  /** Per-multi-run concurrency cap (MULTI_AGENT_CONCURRENCY, 1-8, default 4). */
+  multiAgentConcurrency: number;
+  /** Non-fatal config problems, logged once by buildApp. */
+  configWarnings: string[];
 };
+
+const DEFAULT_MULTI_AGENT_CONCURRENCY = 4;
+
+export function parseMultiAgentConcurrency(raw: string | undefined): {
+  value: number;
+  warning: string | null;
+} {
+  if (raw === undefined || raw === '') return { value: DEFAULT_MULTI_AGENT_CONCURRENCY, warning: null };
+  if (/^\d+$/.test(raw)) {
+    const n = Number(raw);
+    if (n >= 1 && n <= 8) return { value: n, warning: null };
+  }
+  return {
+    value: DEFAULT_MULTI_AGENT_CONCURRENCY,
+    warning: `MULTI_AGENT_CONCURRENCY="${raw}" is not an integer from 1 to 8; using ${DEFAULT_MULTI_AGENT_CONCURRENCY}`,
+  };
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.parse(env);
   const cloneDirRaw =
     parsed.DEVDIGEST_CLONE_DIR ?? join(homedir(), '.devdigest', 'workspace');
   const cloneDir = isAbsolute(cloneDirRaw) ? cloneDirRaw : resolve(process.cwd(), cloneDirRaw);
+  const concurrency = parseMultiAgentConcurrency(parsed.MULTI_AGENT_CONCURRENCY);
   return {
     databaseUrl: parsed.DATABASE_URL,
     apiPort: parsed.API_PORT,
@@ -104,5 +128,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webOrigin: `http://localhost:${parsed.WEB_PORT}`,
     embeddingsEnabled: parsed.EMBEDDINGS_ENABLED === 'true',
     repoIntelEnabled: parsed.REPO_INTEL_ENABLED !== 'false',
+    multiAgentConcurrency: concurrency.value,
+    configWarnings: concurrency.warning ? [concurrency.warning] : [],
   };
 }

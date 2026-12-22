@@ -130,7 +130,7 @@
     },
     "runAll": "Run all agents",
     "running": "Running…",
-    "meta": "{count} agents · fan-out via p-queue · {duration}s total · {cost}",
+    "meta": "{count} agents · parallel fan-out · {duration} total · {cost}",
     "noAgents": {
       "title": "Enable agents to run reviews",
       "body": "Multi-agent review runs the PR through every enabled agent in parallel. You have no agents enabled yet.",
@@ -142,6 +142,52 @@
       "bodySelect": "Select a PR to begin.",
       "cta": "Run all agents"
     },
-    "crumb": "Multi-Agent Review"
+    "crumb": "Multi-Agent Review",
+    "steps": {
+      "pickPr": "Pick a pull request",
+      "pickAgents": "Pick agents",
+      "run": "Run"
+    },
+    "pickPrFirst": "Pick a pull request first",
+    "noPulls": "No pull requests yet",
+    "noEstimate": "No past runs — no estimate",
+    "selectAll": "Select all",
+    "estimate": "≈ {time} · {cost} · parallel fan-out",
+    "withoutEstimate": "+ {n} without estimate",
+    "noEstimateYet": "No estimate yet",
+    "pickAtLeast": "Pick at least 2 agents",
+    "runMulti": "Run multi-agent review ({count})",
+    "viewLatest": "View latest multi-agent review",
+    "alreadyRunning": "A multi-agent review is already running for this PR",
+    "viewIt": "View it",
+    "configureRun": "Configure run",
+    "selectedAgents": "{count} selected agents · parallel",
+    "column": {
+      "queued": "Queued",
+      "running": "Running",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "noFindings": "No findings",
+      "viewTrace": "View trace — {agent}",
+      "cancel": "Cancel",
+      "findingsCount": "{count} findings"
+    },
+    "viewMode": {
+      "columns": "Columns",
+      "tabs": "Tabs"
+    },
+    "learn": "Learn",
+    "comingSoon": "Coming soon",
+    "disagree": {
+      "title": "Where agents disagree",
+      "showOnlyConflicts": "Show only conflicts",
+      "agree": "Agents agree on every flagged location",
+      "noFindings": "No findings to compare",
+      "didNotFlag": "did not flag",
+      "waiting": "Waiting for {count} agent(s) — groups update as they finish"
+    },
+    "notFound": "Multi-agent review not found",
+    "retry": "Retry",
+    "estimatesUnavailable": "Estimates unavailable"
   }
 }

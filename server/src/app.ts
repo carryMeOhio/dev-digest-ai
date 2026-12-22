@@ -61,6 +61,10 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
           },
   });
 
+  for (const w of config.configWarnings ?? []) {
+    app.log.warn({ variable: 'MULTI_AGENT_CONCURRENCY' }, w);
+  }
+
   // Use zod schemas directly for request validation + response serialization.
   // Routes opt in per-module via `app.withTypeProvider<ZodTypeProvider>()`.
   app.setValidatorCompiler(validatorCompiler);

@@ -42,6 +42,8 @@ pnpm build        # production build
 /repos/[repoId]/conventions → Conventions Lab: extract, review, accept/reject, create a skill
 /eval                      → Eval Dashboard: per-agent recall/precision trend, recent runs
 /eval/[agentId]            → agent eval: runs table, run detail, compare two runs
+/multi-agent               → Multi-Agent Review: Configure run (pick PR + agents, time/cost estimate; `?pr=`)
+/multi-agent/[multiRunId]  → multi-run results: Columns / Tabs (`?view`), Where agents disagree, Run Trace drawer (`?trace`)
 /settings/[section]        → api-keys · models
 ```
 
@@ -56,6 +58,8 @@ Pages are thin (`page.tsx` delegates to a `_components/` feature component). Fea
 - `src/lib/hooks/agents.ts` — agent CRUD
 - `src/lib/hooks/repo-intel.ts` — index state polling
 - `src/lib/hooks/trace.ts` — SSE run trace streaming
+- `src/lib/hooks/multi-agent.ts` — start/read multi-runs, agent estimates (`multiRunActiveId` extracts the 409 id)
+- Shared across routes: `RunTraceDrawer` lives in `src/components/run-trace/`, `FindingCard` in `src/components/findings/` (used by the PR page and the multi-agent results page)
 - `src/lib/search-params.ts` — `useSetSearchParam()` for URL state (`?tab`, `?trace`, `?status`)
 
 There is no `lib/hooks/index.ts` barrel — import the domain file directly (`@/lib/hooks/pulls`) and mock that same specifier in tests.
